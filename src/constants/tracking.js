@@ -108,7 +108,6 @@ export const PERIOD_OPTIONS = [
   { value: 5, label: 'الحصة الخامسة' },
   { value: 6, label: 'الحصة السادسة' },
   { value: 7, label: 'الحصة السابعة' },
-  { value: 8, label: 'الحصة الثامنة' },
 ];
 
 export const ROLE_LABELS = {
@@ -154,4 +153,22 @@ export function getTodayISO() {
   const now = new Date();
   const offsetMs = now.getTimezoneOffset() * 60 * 1000;
   return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+}
+
+const ARABIC_WEEKDAYS = [
+  'الأحد',
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+];
+
+export function getArabicDayName(dateStr) {
+  if (!dateStr) return '—';
+  const parts = String(dateStr).split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return '—';
+  const localDate = new Date(parts[0], parts[1] - 1, parts[2]);
+  return ARABIC_WEEKDAYS[localDate.getDay()] || '—';
 }

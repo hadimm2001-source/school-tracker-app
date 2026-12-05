@@ -22,6 +22,7 @@ import {
   QUICK_NOTE_OPTIONS,
   STATUS_OPTIONS,
   SUBJECT_OPTIONS,
+  getArabicDayName,
   getPeriodLabel,
   getQuickNoteLabel,
   getStatusMeta,
@@ -376,7 +377,7 @@ export function TeacherQuickView({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-bold text-[#15445a]/75 mb-1 flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-[#19a9a6]" />
@@ -406,6 +407,16 @@ export function TeacherQuickView({
                 onChange={(e) => setSelectedDate(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#15445a]/75 mb-1 flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-[#19a9a6]" />
+                اليوم
+              </label>
+              <div className="w-full px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-sm font-bold text-[#15445a]">
+                {getArabicDayName(selectedDate)}
+              </div>
             </div>
           </div>
         </BentoCard>

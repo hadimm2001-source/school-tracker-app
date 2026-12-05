@@ -39,7 +39,7 @@ service cloud.firestore {
     function isValidDailyRecord(data) {
       return data.keys().hasAll(['date', 'period', 'classId', 'studentId', 'teacherId', 'status'])
         && data.date is string
-        && data.period is int && data.period >= 1 && data.period <= 8
+        && data.period is int && data.period >= 1 && data.period <= 7
         && data.status in ['present', 'absent', 'late', 'escaped']
         && (!('quickNotes' in data) || data.quickNotes is list);
     }

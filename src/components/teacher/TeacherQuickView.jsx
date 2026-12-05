@@ -33,6 +33,7 @@ import {
   deleteDailyRecord,
   deleteStudent,
   saveDailyRecord,
+  saveDailyRecordsBatch,
 } from '../../services/dataService';
 import { buildWhatsAppLink } from '../../services/whatsapp';
 import { BentoCard } from '../layout/BentoCard';
@@ -44,6 +45,14 @@ function formatNotesCountLabel(count) {
   if (count === 2) return 'ملاحظتان';
   if (count <= 10) return `${count} ملاحظات`;
   return `${count} ملاحظة`;
+}
+
+function formatSelectedCountLabel(count) {
+  if (count === 0) return 'تم تحديد 0 طلاب';
+  if (count === 1) return 'تم تحديد طالب واحد';
+  if (count === 2) return 'تم تحديد طالبين';
+  if (count <= 10) return `تم تحديد ${count} طلاب`;
+  return `تم تحديد ${count} طالباً`;
 }
 
 export function TeacherQuickView({
@@ -65,7 +74,8 @@ export function TeacherQuickView({
   const [selectedPeriod, setSelectedPeriod] = useState(1);
   const [selectedDate, setSelectedDate] = useState(getTodayISO);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedStudentId, setSelectedStudentId] = useState('');
+  const [selectedStudentIds, setSelectedStudentIds] = useState([]);
+  const [batchStatus, setBatchStatus] = useState('present');
   const [teacherSearch, setTeacherSearch] = useState('');
   const [selectedTeacherId, setSelectedTeacherId] = useState(() =>
     user?.role === 'teacher' ? user.uid : ''
@@ -138,10 +148,15 @@ export function TeacherQuickView({
     );
   }, [studentsInScope, searchTerm]);
 
-  const selectedStudent = useMemo(
-    () => students.find((s) => s.id === selectedStudentId) || null,
-    [students, selectedStudentId]
-  );
+  const selectedStudents = useMemo(() => {
+    const idSet = new Set(selectedStudentIds);
+    return students.filter((s) => idSet.has(s.id));
+  }, [students, selectedStudentIds]);
+
+  const selectedStudent =
+    selectedStudents.length === 1 ? selectedStudents[0] : null;
+  const isMultiSelect = selectedStudents.length > 1;
+  const hasSelection = selectedStudents.length > 0;
 
   // عدد الملاحظات المسجلة لكل طالب
   const notesCountByStudentId = useMemo(() => {
@@ -259,44 +274,97 @@ export function TeacherQuickView({
     }
   };
 
-  const handleSaveObservation = async (sendWhatsApp = false) => {
-    if (!selectedStudent) return;
+  const toggleStudentSelection = (studentId) => {
+    setSelectedStudentIds((prev) =>
+      prev.includes(studentId)
+        ? prev.filter((id) => id !== studentId)
+        : [...prev, studentId]
+    );
     setFeedbackMsg('');
-    if (!selectedTeacherId) {
+  };
+
+  const handleSelectAllVisible = () => {
+    const visibleIds = filteredStudents.map((s) => s.id);
+    setSelectedStudentIds(visibleIds);
+    setFeedbackMsg('');
+  };
+
+  const handleClearSelection = () => {
+    setSelectedStudentIds([]);
+    setFeedbackMsg('');
+  };
+
+  const handleSaveObservation = async (sendWhatsApp = false) => {
+    if (!hasSelection) return;
+    setFeedbackMsg('');
+    if (!isTeacherUser && !selectedTeacherId) {
       setFeedbackMsg('يرجى اختيار اسم المعلم أولاً.');
+      return;
+    }
+
+    if (isMultiSelect && sendWhatsApp) {
       return;
     }
 
     setSaving(true);
     try {
-      const existing = recordByStudentId.get(selectedStudent.id);
-      const payload = buildBasePayload(selectedStudent, existing);
-      const existingNotes = Array.isArray(payload.quickNotes)
-        ? payload.quickNotes
-        : [];
-      payload.quickNotes = existingNotes.includes(selectedNoteType)
-        ? existingNotes
-        : [...existingNotes, selectedNoteType];
-      payload.customNote = noteDetails.trim();
-      payload.teacherId = selectedTeacher?.uid || payload.teacherId;
-      payload.teacherName = selectedTeacher?.name || payload.teacherName;
-      payload.subject = selectedSubject || selectedTeacher?.subject || payload.subject;
-      if (sendWhatsApp) {
-        payload.whatsappSent = true;
-        payload.whatsappSentAt = new Date().toISOString();
-      }
+      if (selectedStudents.length === 1) {
+        const target = selectedStudents[0];
+        const existing = recordByStudentId.get(target.id);
+        const payload = buildBasePayload(target, existing);
+        const existingNotes = Array.isArray(payload.quickNotes)
+          ? payload.quickNotes
+          : [];
+        payload.quickNotes = existingNotes.includes(selectedNoteType)
+          ? existingNotes
+          : [...existingNotes, selectedNoteType];
+        payload.customNote = noteDetails.trim();
+        payload.teacherId = selectedTeacher?.uid || payload.teacherId;
+        payload.teacherName = selectedTeacher?.name || payload.teacherName;
+        payload.subject =
+          selectedSubject || selectedTeacher?.subject || payload.subject;
+        if (sendWhatsApp) {
+          payload.whatsappSent = true;
+          payload.whatsappSentAt = new Date().toISOString();
+        }
 
-      const saved = await saveDailyRecord(payload);
-      setFeedbackMsg(
-        sendWhatsApp
-          ? 'تم حفظ الملاحظة وتحديث حالة الإرسال عبر واتساب.'
-          : 'تم حفظ الملاحظة بنجاح.'
-      );
-      setNoteDetails('');
+        const saved = await saveDailyRecord(payload);
+        setFeedbackMsg(
+          sendWhatsApp
+            ? 'تم حفظ الملاحظة وتحديث حالة الإرسال عبر واتساب.'
+            : 'تم حفظ الملاحظة بنجاح.'
+        );
+        setNoteDetails('');
 
-      if (sendWhatsApp) {
-        const waUrl = buildWhatsAppLink(saved);
-        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        if (sendWhatsApp) {
+          const waUrl = buildWhatsAppLink(saved);
+          window.open(waUrl, '_blank', 'noopener,noreferrer');
+        }
+      } else {
+        const payloads = selectedStudents.map((stu) => {
+          const existing = recordByStudentId.get(stu.id);
+          const payload = buildBasePayload(stu, existing);
+          const existingNotes = Array.isArray(payload.quickNotes)
+            ? payload.quickNotes
+            : [];
+          payload.status = batchStatus;
+          payload.quickNotes = existingNotes.includes(selectedNoteType)
+            ? existingNotes
+            : [...existingNotes, selectedNoteType];
+          payload.customNote = noteDetails.trim();
+          payload.teacherId = selectedTeacher?.uid || payload.teacherId;
+          payload.teacherName = selectedTeacher?.name || payload.teacherName;
+          payload.subject =
+            selectedSubject || selectedTeacher?.subject || payload.subject;
+          return payload;
+        });
+
+        await saveDailyRecordsBatch(payloads);
+        setFeedbackMsg(
+          `تم حفظ الملاحظة لـ ${selectedStudents.length} طلاب بنجاح.`
+        );
+        setNoteDetails('');
+        setSelectedStudentIds([]);
       }
     } finally {
       setSaving(false);
@@ -316,9 +384,7 @@ export function TeacherQuickView({
     );
     if (!confirmed) return;
     await deleteStudent(student.id);
-    if (selectedStudentId === student.id) {
-      setSelectedStudentId('');
-    }
+    setSelectedStudentIds((prev) => prev.filter((id) => id !== student.id));
   };
 
   const handleSendWhatsAppFromLog = async (rec) => {
@@ -500,7 +566,7 @@ export function TeacherQuickView({
                 value={effectiveClassId}
                 onChange={(e) => {
                   setSelectedClassId(e.target.value);
-                  setSelectedStudentId('');
+                  setSelectedStudentIds([]);
                 }}
                 className="w-full px-3 py-2.5 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
               >
@@ -530,14 +596,38 @@ export function TeacherQuickView({
             </div>
           </div>
 
-          {/* ترويسة قائمة الطلاب مع العداد الديناميكي */}
-          <div className="pt-2 border-t border-[#15445a]/10">
-            <div className="flex items-center justify-between mb-2.5">
+          {/* ترويسة قائمة الطلاب وأزرار التحديد السريع */}
+          <div className="pt-2 border-t border-[#15445a]/10 space-y-2">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-extrabold text-[#15445a]">
                 قائمة الطلاب
               </span>
               <span className="text-xs font-bold text-[#15445a]/70 bg-[#FAF8F3] px-2.5 py-1 rounded-full border border-[#15445a]/10">
                 عرض {filteredStudents.length} من {studentsInScope.length}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F3] px-2.5 py-2 rounded-xl border border-[#15445a]/10">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={filteredStudents.length === 0}
+                  onClick={handleSelectAllVisible}
+                  className="px-2.5 py-1 rounded-lg bg-[#15445a] hover:bg-[#103445] text-white text-[11px] font-bold transition disabled:opacity-40"
+                >
+                  تحديد الكل
+                </button>
+                <button
+                  type="button"
+                  disabled={selectedStudentIds.length === 0}
+                  onClick={handleClearSelection}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-[#15445a]/20 hover:bg-rose-50 hover:text-rose-700 text-[#15445a] text-[11px] font-bold transition disabled:opacity-40"
+                >
+                  إلغاء التحديد
+                </button>
+              </div>
+              <span className="text-[11px] font-extrabold text-[#19a9a6]">
+                {formatSelectedCountLabel(selectedStudentIds.length)}
               </span>
             </div>
 
@@ -549,15 +639,12 @@ export function TeacherQuickView({
                 </div>
               ) : (
                 filteredStudents.map((student) => {
-                  const isSelected = selectedStudentId === student.id;
+                  const isSelected = selectedStudentIds.includes(student.id);
                   const notesCount = notesCountByStudentId.get(student.id) || 0;
                   return (
                     <div
                       key={`${student.id}_${selectedDate}_${selectedPeriod}`}
-                      onClick={() => {
-                        setSelectedStudentId(student.id);
-                        setFeedbackMsg('');
-                      }}
+                      onClick={() => toggleStudentSelection(student.id)}
                       className={`rounded-xl border px-3 py-2.5 cursor-pointer transition flex items-center justify-between gap-2 ${
                         isSelected
                           ? 'bg-[#19a9a6]/10 border-[#19a9a6] ring-2 ring-[#19a9a6]/25'
@@ -584,16 +671,15 @@ export function TeacherQuickView({
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setSelectedStudentId(student.id);
-                            setFeedbackMsg('');
+                            toggleStudentSelection(student.id);
                           }}
                           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                             isSelected
-                              ? 'bg-[#15445a] text-white'
+                              ? 'bg-[#07a869] text-white'
                               : 'bg-[#19a9a6] hover:bg-[#158f8c] text-white'
                           }`}
                         >
-                          {isSelected ? 'مختار' : 'اختيار'}
+                          {isSelected ? 'مختار ✓' : 'اختيار'}
                         </button>
                         {isSystemAdmin && (
                           <button
@@ -628,17 +714,22 @@ export function TeacherQuickView({
                   {selectedStudent.name} — {selectedStudent.className}
                 </span>
               )}
+              {isMultiSelect && (
+                <span className="px-3 py-1 rounded-full bg-[#19a9a6] text-white text-xs font-extrabold">
+                  تم تحديد ({selectedStudents.length}) طلاب
+                </span>
+              )}
             </div>
 
             {/* شريط التنبيه الكريمي بحدود ذهبية قبل اختيار الطالب */}
-            {!selectedStudent ? (
+            {!hasSelection ? (
               <div className="rounded-xl bg-[#FAF8F3] border border-[#c1b48a] px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm font-bold text-[#15445a]">
                 <AlertCircle className="w-4 h-4 text-[#c1b48a] shrink-0" />
                 <span>
-                  اختر طالباً من القائمة اليمنى لبدء تسجيل الواجب أو الملاحظة الصفية.
+                  اختر طالباً أو أكثر من القائمة اليمنى لبدء تسجيل الواجب أو الملاحظة الصفية.
                 </span>
               </div>
-            ) : (
+            ) : selectedStudent ? (
               /* أزرار الحضور والغياب والتأخر والهروب للطالب المختار */
               <div className="rounded-xl bg-[#FAF8F3] border border-[#15445a]/12 p-3">
                 <div className="flex items-center justify-between text-xs font-bold text-[#15445a]/75 mb-2">
@@ -653,6 +744,34 @@ export function TeacherQuickView({
                         key={opt.id}
                         type="button"
                         onClick={() => handleSaveStatus(selectedStudent, opt.id)}
+                        className={`py-2 px-2 rounded-xl border text-xs font-bold transition ${
+                          active
+                            ? `${opt.bgClass} shadow-xs`
+                            : 'bg-white text-[#15445a] border-[#15445a]/15 hover:border-[#19a9a6]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              /* شريط اختيار حالة الحضور الجماعية عند تحديد أكثر من طالب */
+              <div className="rounded-xl bg-[#FAF8F3] border border-[#19a9a6]/30 p-3">
+                <div className="flex items-center justify-between text-xs font-bold text-[#15445a]/75 mb-2">
+                  <span>
+                    حالة الحضور الجماعية في {getPeriodLabel(selectedPeriod)} ({selectedStudents.length} طلاب):
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {STATUS_OPTIONS.map((opt) => {
+                    const active = batchStatus === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setBatchStatus(opt.id)}
                         className={`py-2 px-2 rounded-xl border text-xs font-bold transition ${
                           active
                             ? `${opt.bgClass} shadow-xs`
@@ -749,26 +868,36 @@ export function TeacherQuickView({
             )}
 
             {/* الزران الرئيسيان */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <button
-                type="button"
-                disabled={!selectedStudent || saving}
-                onClick={() => handleSaveObservation(false)}
-                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#15445a] hover:bg-[#103445] text-white text-sm font-bold transition disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                حفظ الملاحظة
-              </button>
+            <div className="space-y-2 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={!hasSelection || saving}
+                  onClick={() => handleSaveObservation(false)}
+                  className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#15445a] hover:bg-[#103445] text-white text-sm font-bold transition disabled:opacity-50"
+                >
+                  <Save className="w-4 h-4" />
+                  {isMultiSelect
+                    ? `حفظ الملاحظة (${selectedStudents.length} طلاب)`
+                    : 'حفظ الملاحظة'}
+                </button>
 
-              <button
-                type="button"
-                disabled={!selectedStudent || saving}
-                onClick={() => handleSaveObservation(true)}
-                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#07a869] hover:bg-[#068d58] text-white text-sm font-bold transition disabled:opacity-50"
-              >
-                <MessageCircle className="w-4 h-4" />
-                حفظ وإشعار عبر واتساب
-              </button>
+                <button
+                  type="button"
+                  disabled={!hasSelection || isMultiSelect || saving}
+                  onClick={() => handleSaveObservation(true)}
+                  className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#07a869] hover:bg-[#068d58] text-white text-sm font-bold transition disabled:opacity-50"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  حفظ وإشعار عبر واتساب
+                </button>
+              </div>
+
+              {isMultiSelect && (
+                <p className="text-[11px] font-bold text-[#15445a]/65">
+                  إشعار واتساب المباشر متاح عند اختيار طالب واحد فقط لتجنب حظر النوافذ المنبثقة في المتصفح.
+                </p>
+              )}
             </div>
           </BentoCard>
 

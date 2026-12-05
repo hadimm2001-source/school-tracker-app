@@ -187,6 +187,50 @@ export async function saveDailyRecord(record) {
   return payload;
 }
 
+export async function saveDailyRecordsBatch(recordsList) {
+  if (!Array.isArray(recordsList) || recordsList.length === 0) return [];
+
+  const prepared = recordsList.map((record) => {
+    const recordId =
+      record.id || `${record.date}_${record.period}_${record.studentId}`;
+    return {
+      ...record,
+      id: recordId,
+      period: Number(record.period),
+      quickNotes: Array.isArray(record.quickNotes) ? record.quickNotes : [],
+      customNote: record.customNote || '',
+    };
+  });
+
+  if (!isFirebaseConfigured || !db) {
+    const current = readLocal('records', SEED_RECORDS);
+    const nowIso = new Date().toISOString();
+    const map = new Map(current.map((r) => [r.id, r]));
+    prepared.forEach((item) => {
+      map.set(item.id, { ...item, updatedAt: nowIso });
+    });
+    const merged = Array.from(map.values());
+    writeLocal('records', merged);
+    return prepared;
+  }
+
+  const BATCH_SIZE = 400;
+  for (let i = 0; i < prepared.length; i += BATCH_SIZE) {
+    const batch = writeBatch(db);
+    const chunk = prepared.slice(i, i + BATCH_SIZE);
+    chunk.forEach((item) => {
+      batch.set(
+        doc(db, 'daily_records', item.id),
+        { ...item, updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+    });
+    await batch.commit();
+  }
+
+  return prepared;
+}
+
 export async function deleteDailyRecord(recordId) {
   if (!isFirebaseConfigured || !db) {
     const current = readLocal('records', SEED_RECORDS).filter(

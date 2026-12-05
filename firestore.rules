@@ -1,0 +1,69 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function teacherPath() {
+      return /databases/$(database)/documents/teachers/$(request.auth.uid);
+    }
+
+    function hasActiveProfile() {
+      return isSignedIn()
+        && exists(teacherPath())
+        && get(teacherPath()).data.active == true;
+    }
+
+    function userRole() {
+      return get(teacherPath()).data.role;
+    }
+
+    function isAdmin() {
+      return hasActiveProfile() && userRole() == 'admin';
+    }
+
+    function isSchoolAdmin() {
+      return hasActiveProfile() && userRole() == 'school_admin';
+    }
+
+    function isTeacher() {
+      return hasActiveProfile() && userRole() == 'teacher';
+    }
+
+    function isStaff() {
+      return isAdmin() || isSchoolAdmin() || isTeacher();
+    }
+
+    function isValidDailyRecord(data) {
+      return data.keys().hasAll(['date', 'period', 'classId', 'studentId', 'teacherId', 'status'])
+        && data.date is string
+        && data.period is int && data.period >= 1 && data.period <= 8
+        && data.status in ['present', 'absent', 'late', 'escaped']
+        && (!('quickNotes' in data) || data.quickNotes is list);
+    }
+
+    match /classes/{classId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /students/{studentId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /teachers/{teacherId} {
+      allow read: if isAdmin() || isSchoolAdmin() || (isSignedIn() && request.auth.uid == teacherId);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /daily_records/{recordId} {
+      allow read: if isAdmin() || isSchoolAdmin() || (isTeacher() && resource.data.teacherId == request.auth.uid);
+      allow create, update: if isValidDailyRecord(request.resource.data)
+        && (isAdmin() || (isTeacher() && request.resource.data.teacherId == request.auth.uid));
+      allow delete: if isAdmin();
+    }
+  }
+}

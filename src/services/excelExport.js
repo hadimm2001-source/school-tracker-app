@@ -1,5 +1,16 @@
-import ExcelJS from 'exceljs';
+import ExcelJSModule from 'exceljs/dist/exceljs.min.js';
 import { getQuickNoteLabel, getStatusMeta } from '../constants/tracking';
+
+function getWorkbookConstructor() {
+  const ctor =
+    ExcelJSModule?.Workbook ||
+    ExcelJSModule?.default?.Workbook ||
+    (typeof window !== 'undefined' ? window.ExcelJS?.Workbook : null);
+  if (!ctor) {
+    throw new Error('تعذر تحميل مكتبة ExcelJS في المتصفح.');
+  }
+  return ctor;
+}
 
 function formatExportTimestamp(isoOrDate) {
   const d = isoOrDate ? new Date(isoOrDate) : new Date();
@@ -29,7 +40,8 @@ export async function exportNotesLogToExcel({
     students.map((s) => [s.id, s.studentNumber || '—'])
   );
 
-  const workbook = new ExcelJS.Workbook();
+  const Workbook = getWorkbookConstructor();
+  const workbook = new Workbook();
   workbook.creator = 'مدرسة الجشة المتوسطة';
   workbook.created = new Date();
 

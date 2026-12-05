@@ -9,7 +9,10 @@ import { auth, db, isFirebaseConfigured } from '../firebase';
 import {
   COUNSELOR_ADMIN_ACCOUNT,
   COUNSELOR_PASSWORD,
+  DEFAULT_TEACHERS,
+  SCHOOL_ADMIN_ACCOUNT,
 } from '../constants/tracking';
+import { extractLast9Digits } from '../services/whatsapp';
 
 const AuthContext = createContext(null);
 const AUTH_USER_STORAGE_KEY = 'st_app_auth_user_v2';
@@ -58,10 +61,25 @@ export function AuthProvider({ children }) {
 
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
+        // التحقق من جلسة دخول المعلمين برقم الجوال المحفوظة محلياً
+        try {
+          const raw = localStorage.getItem(AUTH_USER_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.uid && parsed.role) {
+              setUser(parsed);
+              setLoading(false);
+              return;
+            }
+          }
+        } catch {
+          // تجاهل أخطاء التخزين المحلي
+        }
         setUser(null);
         setLoading(false);
         return;
       }
+
       try {
         if (db) {
           const snap = await getDoc(doc(db, 'teachers', fbUser.uid));
@@ -107,6 +125,33 @@ export function AuthProvider({ children }) {
 
     return () => unsubscribe();
   }, []);
+
+  const loginWithPhone = async (phoneInput) => {
+    setAuthError('');
+    const last9 = extractLast9Digits(phoneInput);
+    if (!last9) {
+      throw new Error('يرجى إدخال رقم جوال سعودي صحيح (مثال: 05xxxxxxxx).');
+    }
+
+    const staffPool = [...DEFAULT_TEACHERS, SCHOOL_ADMIN_ACCOUNT];
+    const matched = staffPool.find(
+      (person) => extractLast9Digits(person.phone) === last9
+    );
+
+    if (!matched) {
+      throw new Error(
+        'رقم الجوال غير مسجل في قائمة المعلمين أو إدارة المدرسة.'
+      );
+    }
+
+    setUser(matched);
+    try {
+      localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(matched));
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+    return matched;
+  };
 
   const loginWithEmail = async (email, password) => {
     setAuthError('');
@@ -165,6 +210,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         authError,
+        loginWithPhone,
         loginWithEmail,
         logout,
       }}

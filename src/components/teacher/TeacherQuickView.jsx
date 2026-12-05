@@ -340,6 +340,11 @@ export function TeacherQuickView({
         records: displayedNotesRecords,
         students,
       });
+    } catch (err) {
+      console.error('فشل تصدير ملف Excel:', err);
+      window.alert(
+        `تعذر تصدير ملف Excel: ${err?.message || 'حدث خطأ غير متوقع.'}`
+      );
     } finally {
       setExportingExcel(false);
     }

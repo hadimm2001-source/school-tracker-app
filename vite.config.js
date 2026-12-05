@@ -15,7 +15,6 @@ export default defineConfig({
           'react-vendor': ['react', 'react-dom'],
           firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
           xlsx: ['xlsx'],
-          exceljs: ['exceljs'],
         },
       },
     },

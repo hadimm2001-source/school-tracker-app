@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { auth, isFirebaseConfigured } from './firebase';
 import {
   subscribeClasses,
   subscribeDailyRecords,
@@ -41,8 +42,13 @@ function TrackerWorkspace() {
     }
   }, [user]);
 
+  const firebaseUid = user?.firebaseUid || auth?.currentUser?.uid || '';
+
   useEffect(() => {
     if (loading || !user) return undefined;
+    // في وضع Firebase، لا نجلب البيانات إلا بعد اكتمال المصادقة (سواء Email/Password أو Anonymous)
+    if (isFirebaseConfigured && !auth?.currentUser) return undefined;
+
     const unsubClasses = subscribeClasses(setClasses);
     const unsubStudents = subscribeStudents(setStudents);
     const unsubTeachers = subscribeTeachers(setTeachers);
@@ -53,7 +59,7 @@ function TrackerWorkspace() {
       unsubTeachers();
       unsubRecords();
     };
-  }, [loading, user]);
+  }, [loading, user, firebaseUid]);
 
   if (loading) {
     return (

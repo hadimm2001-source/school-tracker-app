@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import {
   onAuthStateChanged,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
@@ -37,6 +38,17 @@ function mapFirebaseAuthError(error) {
   }
 }
 
+function readSavedProfile() {
+  try {
+    const raw = localStorage.getItem(AUTH_USER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.uid && parsed.role ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -44,51 +56,53 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
-      try {
-        const raw = localStorage.getItem(AUTH_USER_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.uid && parsed.role) {
-            setUser(parsed);
-          }
-        }
-      } catch {
-        setUser(null);
-      }
+      setUser(readSavedProfile());
       setLoading(false);
       return undefined;
     }
 
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
-        // التحقق من جلسة دخول المعلمين برقم الجوال المحفوظة محلياً
-        try {
-          const raw = localStorage.getItem(AUTH_USER_STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.uid && parsed.role) {
-              setUser(parsed);
-              setLoading(false);
-              return;
-            }
-          }
-        } catch {
-          // تجاهل أخطاء التخزين المحلي
-        }
+        // إذا لم يكن هناك مستخدم مصادق في Firebase، لا نسمح بالوصول قبل المصادقة
         setUser(null);
         setLoading(false);
         return;
       }
 
+      // إذا كان الدخول مجهولاً (للمعلمين / إدارة المدرسة)، نستخدم الملف المحفوظ محلياً
+      if (fbUser.isAnonymous) {
+        const saved = readSavedProfile();
+        if (saved) {
+          setUser({
+            ...saved,
+            firebaseUid: fbUser.uid,
+            isAnonymous: true,
+          });
+        } else {
+          setUser(null);
+        }
+        setLoading(false);
+        return;
+      }
+
+      // دخول الإدارة / الموجه الطلابي عبر Email/Password
       try {
         if (db) {
           const snap = await getDoc(doc(db, 'teachers', fbUser.uid));
           if (snap.exists()) {
-            setUser({ uid: fbUser.uid, email: fbUser.email, ...snap.data() });
+            setUser({
+              uid: fbUser.uid,
+              firebaseUid: fbUser.uid,
+              email: fbUser.email,
+              isAnonymous: false,
+              ...snap.data(),
+            });
           } else {
             setUser({
               uid: fbUser.uid,
+              firebaseUid: fbUser.uid,
               email: fbUser.email,
+              isAnonymous: false,
               name: fbUser.displayName || fbUser.email || 'الموجه الطلابي',
               role: 'admin',
               subject: 'التوجيه الطلابي',
@@ -99,7 +113,9 @@ export function AuthProvider({ children }) {
         } else {
           setUser({
             uid: fbUser.uid,
+            firebaseUid: fbUser.uid,
             email: fbUser.email,
+            isAnonymous: false,
             name: fbUser.displayName || fbUser.email || 'الموجه الطلابي',
             role: 'admin',
             subject: 'التوجيه الطلابي',
@@ -111,7 +127,9 @@ export function AuthProvider({ children }) {
         console.error('تعذر جلب ملف المستخدم:', err);
         setUser({
           uid: fbUser.uid,
+          firebaseUid: fbUser.uid,
           email: fbUser.email,
+          isAnonymous: false,
           name: fbUser.displayName || fbUser.email || 'المستخدم',
           role: 'admin',
           subject: 'عام',
@@ -128,6 +146,22 @@ export function AuthProvider({ children }) {
 
   const loginWithPhone = async (phoneInput) => {
     setAuthError('');
+
+    // 1. تنفيذ تسجيل الدخول المجهول أولاً قبل التحقق أو جلب أي بيانات من Firestore
+    let fbUser = auth?.currentUser || null;
+    if (isFirebaseConfigured && auth && !fbUser) {
+      try {
+        const cred = await signInAnonymously(auth);
+        fbUser = cred.user;
+      } catch (err) {
+        console.error('فشل تسجيل الدخول المجهول في Firebase:', err);
+        throw new Error(
+          'تعذر تفعيل جلسة المعلم في Firebase. تأكد من تفعيل Anonymous Auth في لوحة Firebase.'
+        );
+      }
+    }
+
+    // 2. التحقق من رقم الجوال
     const last9 = extractLast9Digits(phoneInput);
     if (!last9) {
       throw new Error('يرجى إدخال رقم جوال سعودي صحيح (مثال: 05xxxxxxxx).');
@@ -144,13 +178,20 @@ export function AuthProvider({ children }) {
       );
     }
 
-    setUser(matched);
+    const profile = {
+      ...matched,
+      firebaseUid: fbUser?.uid || matched.uid,
+      isAnonymous: Boolean(fbUser?.isAnonymous),
+    };
+
     try {
-      localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(matched));
+      localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profile));
     } catch {
       // تجاهل أخطاء التخزين المحلي
     }
-    return matched;
+
+    setUser(profile);
+    return profile;
   };
 
   const loginWithEmail = async (email, password) => {
@@ -167,6 +208,7 @@ export function AuthProvider({ children }) {
         const localUser = {
           ...COUNSELOR_ADMIN_ACCOUNT,
           email: trimmedEmail,
+          isAnonymous: false,
         };
         setUser(localUser);
         try {

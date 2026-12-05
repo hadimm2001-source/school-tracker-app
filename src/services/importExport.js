@@ -6,12 +6,18 @@ import {
 } from '../constants/tracking';
 import { normalizeSaudiPhone } from './whatsapp';
 
-function slugifyId(text) {
-  return String(text || '')
+function sanitizeDocId(text, fallback = 'item') {
+  const cleaned = String(text ?? '')
     .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '_')
-    .replace(/[^\w\u0600-\u06FF-]/g, '');
+    .replace(/\//g, '-')
+    .replace(/[^\w\u0600-\u06FF-]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^[-_]+|[-_]+$/g, '');
+  return cleaned || fallback;
+}
+
+function slugifyId(text) {
+  return sanitizeDocId(String(text ?? '').toLowerCase(), '');
 }
 
 function pickField(row, keys) {

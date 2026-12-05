@@ -12,10 +12,10 @@ import {
 } from '../../services/importExport';
 import { importClassesAndStudents } from '../../services/dataService';
 
-export function ImportExportModal({ isOpen, onClose }) {
+export function ImportExportModal({ isOpen, onClose, onImportSuccess }) {
   const [parsedData, setParsedData] = useState(null);
   const [error, setError] = useState('');
-  const [importing, setImporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
   if (!isOpen) return null;
@@ -29,28 +29,37 @@ export function ImportExportModal({ isOpen, onClose }) {
       const result = await parseStudentsFile(file);
       setParsedData(result);
     } catch (err) {
+      console.error('خطأ في قراءة ملف الاستيراد:', err);
       setParsedData(null);
       setError(err?.message || 'تعذر قراءة الملف.');
     }
   };
 
   const handleConfirmImport = async () => {
-    if (!parsedData) return;
-    setImporting(true);
+    if (!parsedData || isImporting) return;
+    setIsImporting(true);
     setError('');
+    setSuccessMsg('');
     try {
       const res = await importClassesAndStudents(
         parsedData.classes,
         parsedData.students
       );
-      setSuccessMsg(
-        `تم استيراد ${res.studentsCount} طالب و ${res.classesCount} فصل بنجاح.`
-      );
+      const msg = `تم استيراد ${res.studentsCount} طالب و ${res.classesCount} فصل بنجاح.`;
+      setSuccessMsg(msg);
       setParsedData(null);
+      if (onImportSuccess) {
+        onImportSuccess(msg);
+      }
+      onClose();
     } catch (err) {
-      setError(err?.message || 'حدث خطأ أثناء حفظ البيانات.');
+      console.error('فشل استيراد كشوف الطلاب والفصول:', err);
+      setError(
+        err?.message ||
+          'حدث خطأ أثناء حفظ البيانات. يرجى التحقق من الاتصال والصلاحيات والمحاولة مرة أخرى.'
+      );
     } finally {
-      setImporting(false);
+      setIsImporting(false);
     }
   };
 
@@ -64,8 +73,9 @@ export function ImportExportModal({ isOpen, onClose }) {
           </h3>
           <button
             type="button"
+            disabled={isImporting}
             onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-[#FAF8F3] text-[#15445a]/70"
+            className="p-1.5 rounded-xl hover:bg-[#FAF8F3] text-[#15445a]/70 disabled:opacity-40"
           >
             <X className="w-5 h-5" />
           </button>
@@ -86,8 +96,9 @@ export function ImportExportModal({ isOpen, onClose }) {
         <div className="flex flex-wrap gap-2 mb-4">
           <button
             type="button"
+            disabled={isImporting}
             onClick={downloadSampleExcelTemplate}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF8F3] border border-[#c1b48a] text-xs font-bold text-[#15445a] hover:bg-[#c1b48a]/20 transition"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF8F3] border border-[#c1b48a] text-xs font-bold text-[#15445a] hover:bg-[#c1b48a]/20 transition disabled:opacity-50"
           >
             <Download className="w-4 h-4 text-[#15445a]" />
             تحميل نموذج Excel جاهز
@@ -99,6 +110,7 @@ export function ImportExportModal({ isOpen, onClose }) {
             <input
               type="file"
               accept=".xlsx,.xls,.csv"
+              disabled={isImporting}
               onChange={handleFileChange}
               className="hidden"
             />
@@ -136,19 +148,20 @@ export function ImportExportModal({ isOpen, onClose }) {
         <div className="flex justify-end gap-2 pt-2 border-t border-[#15445a]/10">
           <button
             type="button"
+            disabled={isImporting}
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-[#15445a]/20 text-xs font-bold text-[#15445a] hover:bg-[#FAF8F3]"
+            className="px-4 py-2 rounded-xl border border-[#15445a]/20 text-xs font-bold text-[#15445a] hover:bg-[#FAF8F3] disabled:opacity-40"
           >
             إغلاق
           </button>
           {parsedData && (
             <button
               type="button"
-              disabled={importing}
+              disabled={isImporting}
               onClick={handleConfirmImport}
               className="px-4 py-2 rounded-xl bg-[#07a869] hover:bg-[#068d58] text-white text-xs font-bold transition disabled:opacity-50"
             >
-              {importing ? 'جاري الاستيراد...' : 'اعتماد الاستيراد'}
+              {isImporting ? 'جاري الاستيراد...' : 'اعتماد الاستيراد'}
             </button>
           )}
         </div>

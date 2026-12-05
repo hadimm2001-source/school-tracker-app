@@ -22,6 +22,7 @@ function TrackerWorkspace() {
   const [activeTab, setActiveTab] = useState('teacher');
   const [importOpen, setImportOpen] = useState(false);
   const [addStudentOpen, setAddStudentOpen] = useState(false);
+  const [importToast, setImportToast] = useState('');
 
   // عزل السجلات للمعلم بحيث لا يرى إلا ما سجّله هو فقط
   const visibleRecords = useMemo(() => {
@@ -77,6 +78,22 @@ function TrackerWorkspace() {
       onOpenImport={() => setImportOpen(true)}
       onOpenAddStudent={() => setAddStudentOpen(true)}
     >
+      {importToast && (
+        <div
+          dir="rtl"
+          className="no-print mb-4 px-4 py-3 rounded-2xl bg-[#07a869]/12 border border-[#07a869]/35 text-[#07a869] text-xs sm:text-sm font-extrabold flex items-center justify-between gap-2"
+        >
+          <span>✓ {importToast}</span>
+          <button
+            type="button"
+            onClick={() => setImportToast('')}
+            className="text-xs underline opacity-75 hover:opacity-100"
+          >
+            إغلاق
+          </button>
+        </div>
+      )}
+
       {effectiveTab === 'admin' ? (
         <AdminDashboard
           key={user.uid}
@@ -100,6 +117,10 @@ function TrackerWorkspace() {
       <ImportExportModal
         isOpen={importOpen}
         onClose={() => setImportOpen(false)}
+        onImportSuccess={(msg) => {
+          setImportToast(msg);
+          setTimeout(() => setImportToast(''), 6000);
+        }}
       />
 
       <AddStudentModal

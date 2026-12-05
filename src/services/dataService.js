@@ -198,13 +198,53 @@ export async function deleteDailyRecord(recordId) {
   await deleteDoc(doc(db, 'daily_records', recordId));
 }
 
+function sanitizeDocId(rawId, fallback = 'doc') {
+  const cleaned = String(rawId ?? '')
+    .trim()
+    .replace(/\//g, '-')
+    .replace(/\s+/g, '_');
+  return cleaned || fallback;
+}
+
+function sanitizeFields(obj) {
+  const clean = {};
+  Object.entries(obj || {}).forEach(([key, value]) => {
+    if (value === undefined || value === null) {
+      clean[key] = '';
+    } else if (typeof value === 'string') {
+      clean[key] = value.trim();
+    } else {
+      clean[key] = value;
+    }
+  });
+  return clean;
+}
+
 export async function importClassesAndStudents(newClasses, newStudents) {
+  const cleanClasses = (newClasses || []).map((c, idx) => {
+    const sanitized = sanitizeFields(c);
+    return {
+      ...sanitized,
+      id: sanitizeDocId(sanitized.id || sanitized.name, `cls_${idx + 1}`),
+    };
+  });
+
+  const cleanStudents = (newStudents || []).map((s, idx) => {
+    const sanitized = sanitizeFields(s);
+    const idSource = sanitized.id || `stu_${sanitized.studentNumber || idx + 1}`;
+    return {
+      ...sanitized,
+      id: sanitizeDocId(idSource, `stu_${idx + 1}`),
+      classId: sanitizeDocId(sanitized.classId || sanitized.className, 'cls_general'),
+    };
+  });
+
   if (!isFirebaseConfigured || !db) {
     const existingClasses = readLocal('classes', SEED_CLASSES);
     const existingStudents = readLocal('students', SEED_STUDENTS);
 
     const classMap = new Map(existingClasses.map((c) => [c.id, c]));
-    newClasses.forEach((c) => classMap.set(c.id, c));
+    cleanClasses.forEach((c) => classMap.set(c.id, c));
 
     // منع تكرار الطالب عند إعادة الاستيراد بناءً على رقم الطالب أو المعرف
     const studentMap = new Map();
@@ -212,7 +252,7 @@ export async function importClassesAndStudents(newClasses, newStudents) {
       const key = s.studentNumber ? `num_${s.studentNumber}` : s.id;
       studentMap.set(key, s);
     });
-    newStudents.forEach((s) => {
+    cleanStudents.forEach((s) => {
       const key = s.studentNumber ? `num_${s.studentNumber}` : s.id;
       const prev = studentMap.get(key);
       studentMap.set(key, prev ? { ...prev, ...s, id: prev.id || s.id } : s);
@@ -221,20 +261,21 @@ export async function importClassesAndStudents(newClasses, newStudents) {
     writeLocal('classes', Array.from(classMap.values()));
     writeLocal('students', Array.from(studentMap.values()));
     return {
-      classesCount: newClasses.length,
-      studentsCount: newStudents.length,
+      classesCount: cleanClasses.length,
+      studentsCount: cleanStudents.length,
     };
   }
 
-  // تقسيم الدفعات إلى 450 عملية لتوافق حدود Firestore (500 عملية لكل Batch)
+  // تقسيم الدفعات إلى 400 عملية كحد أقصى لكل Batch لتجنب حد Firestore (500)
   const ops = [
-    ...newClasses.map((c) => ({ col: 'classes', id: c.id, data: c })),
-    ...newStudents.map((s) => ({ col: 'students', id: s.id, data: s })),
+    ...cleanClasses.map((c) => ({ col: 'classes', id: c.id, data: c })),
+    ...cleanStudents.map((s) => ({ col: 'students', id: s.id, data: s })),
   ];
 
-  for (let i = 0; i < ops.length; i += 450) {
+  const BATCH_SIZE = 400;
+  for (let i = 0; i < ops.length; i += BATCH_SIZE) {
     const batch = writeBatch(db);
-    const chunk = ops.slice(i, i + 450);
+    const chunk = ops.slice(i, i + BATCH_SIZE);
     chunk.forEach((item) => {
       batch.set(
         doc(db, item.col, item.id),
@@ -246,8 +287,8 @@ export async function importClassesAndStudents(newClasses, newStudents) {
   }
 
   return {
-    classesCount: newClasses.length,
-    studentsCount: newStudents.length,
+    classesCount: cleanClasses.length,
+    studentsCount: cleanStudents.length,
   };
 }
 

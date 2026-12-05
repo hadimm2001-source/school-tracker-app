@@ -42,7 +42,7 @@ function TrackerWorkspace() {
   }, [user]);
 
   useEffect(() => {
-    if (!user) return undefined;
+    if (loading || !user) return undefined;
     const unsubClasses = subscribeClasses(setClasses);
     const unsubStudents = subscribeStudents(setStudents);
     const unsubTeachers = subscribeTeachers(setTeachers);
@@ -53,7 +53,7 @@ function TrackerWorkspace() {
       unsubTeachers();
       unsubRecords();
     };
-  }, [user]);
+  }, [loading, user]);
 
   if (loading) {
     return (

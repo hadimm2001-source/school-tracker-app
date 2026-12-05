@@ -1,17 +1,38 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../firebase';
 import {
   COUNSELOR_ADMIN_ACCOUNT,
   COUNSELOR_PASSWORD,
-  DEFAULT_TEACHERS,
-  SCHOOL_ADMIN_ACCOUNT,
 } from '../constants/tracking';
-import { extractLast9Digits } from '../services/whatsapp';
 
 const AuthContext = createContext(null);
 const AUTH_USER_STORAGE_KEY = 'st_app_auth_user_v2';
+
+function mapFirebaseAuthError(error) {
+  const code = error?.code || '';
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    case 'auth/invalid-email':
+      return 'صيغة البريد الإلكتروني غير صحيحة.';
+    case 'auth/user-disabled':
+      return 'تم تعطيل هذا الحساب. يرجى مراجعة الإدارة.';
+    case 'auth/too-many-requests':
+      return 'تم تجاوز عدد المحاولات المسموح بها. يرجى المحاولة لاحقاً.';
+    case 'auth/network-request-failed':
+      return 'تعذر الاتصال بالشبكة. تأكد من اتصالك بالإنترنت.';
+    default:
+      return error?.message || 'تعذر تسجيل الدخول، يرجى التحقق من البيانات.';
+  }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -37,37 +58,48 @@ export function AuthProvider({ children }) {
 
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
-        try {
-          const raw = localStorage.getItem(AUTH_USER_STORAGE_KEY);
-          if (raw) {
-            setUser(JSON.parse(raw));
-          } else {
-            setUser(null);
-          }
-        } catch {
-          setUser(null);
-        }
+        setUser(null);
         setLoading(false);
         return;
       }
       try {
-        const snap = await getDoc(doc(db, 'teachers', fbUser.uid));
-        if (snap.exists()) {
-          setUser({ uid: fbUser.uid, email: fbUser.email, ...snap.data() });
+        if (db) {
+          const snap = await getDoc(doc(db, 'teachers', fbUser.uid));
+          if (snap.exists()) {
+            setUser({ uid: fbUser.uid, email: fbUser.email, ...snap.data() });
+          } else {
+            setUser({
+              uid: fbUser.uid,
+              email: fbUser.email,
+              name: fbUser.displayName || fbUser.email || 'الموجه الطلابي',
+              role: 'admin',
+              subject: 'التوجيه الطلابي',
+              assignedClassIds: [],
+              active: true,
+            });
+          }
         } else {
           setUser({
             uid: fbUser.uid,
             email: fbUser.email,
-            name: fbUser.displayName || fbUser.email || 'مستخدم',
-            role: 'teacher',
-            subject: 'عام',
+            name: fbUser.displayName || fbUser.email || 'الموجه الطلابي',
+            role: 'admin',
+            subject: 'التوجيه الطلابي',
             assignedClassIds: [],
             active: true,
           });
         }
       } catch (err) {
         console.error('تعذر جلب ملف المستخدم:', err);
-        setAuthError('تعذر تحميل صلاحيات الحساب من قاعدة البيانات.');
+        setUser({
+          uid: fbUser.uid,
+          email: fbUser.email,
+          name: fbUser.displayName || fbUser.email || 'المستخدم',
+          role: 'admin',
+          subject: 'عام',
+          assignedClassIds: [],
+          active: true,
+        });
       } finally {
         setLoading(false);
       }
@@ -76,48 +108,42 @@ export function AuthProvider({ children }) {
     return () => unsubscribe();
   }, []);
 
-  const loginWithPhone = async (phoneInput) => {
+  const loginWithEmail = async (email, password) => {
     setAuthError('');
-    const last9 = extractLast9Digits(phoneInput);
-    if (!last9) {
-      throw new Error('يرجى إدخال رقم جوال سعودي صحيح (مثال: 05xxxxxxxx).');
+    const trimmedEmail = String(email || '').trim();
+    const rawPassword = String(password || '');
+
+    if (!trimmedEmail || !rawPassword) {
+      throw new Error('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
     }
 
-    const staffPool = [...DEFAULT_TEACHERS, SCHOOL_ADMIN_ACCOUNT];
-    const matched = staffPool.find(
-      (person) => extractLast9Digits(person.phone) === last9
-    );
-
-    if (!matched) {
-      throw new Error(
-        'رقم الجوال غير مسجل في قائمة المعلمين أو إدارة المدرسة.'
-      );
+    if (!isFirebaseConfigured || !auth) {
+      if (rawPassword === COUNSELOR_PASSWORD) {
+        const localUser = {
+          ...COUNSELOR_ADMIN_ACCOUNT,
+          email: trimmedEmail,
+        };
+        setUser(localUser);
+        try {
+          localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(localUser));
+        } catch {
+          // تجاهل أخطاء التخزين المحلي
+        }
+        return localUser;
+      }
+      throw new Error('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
     }
 
-    setUser(matched);
     try {
-      localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(matched));
-    } catch {
-      // تجاهل أخطاء التخزين المحلي
-    }
-    return matched;
-  };
-
-  const loginCounselor = async (passwordInput) => {
-    setAuthError('');
-    if (String(passwordInput || '') !== COUNSELOR_PASSWORD) {
-      throw new Error('كلمة المرور غير صحيحة.');
-    }
-    setUser(COUNSELOR_ADMIN_ACCOUNT);
-    try {
-      localStorage.setItem(
-        AUTH_USER_STORAGE_KEY,
-        JSON.stringify(COUNSELOR_ADMIN_ACCOUNT)
+      const cred = await signInWithEmailAndPassword(
+        auth,
+        trimmedEmail,
+        rawPassword
       );
-    } catch {
-      // تجاهل أخطاء التخزين المحلي
+      return cred.user;
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
     }
-    return COUNSELOR_ADMIN_ACCOUNT;
   };
 
   const logout = async () => {
@@ -139,8 +165,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         authError,
-        loginWithPhone,
-        loginCounselor,
+        loginWithEmail,
         logout,
       }}
     >

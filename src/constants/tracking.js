@@ -65,6 +65,7 @@ export const DEFAULT_TEACHERS = [
   { uid: 't_16', name: 'صادق عمران الأحمد', phone: '0546849408', subject: 'رياضيات', role: 'teacher', active: true },
   { uid: 't_17', name: 'عبدالله محمد الخوفي', phone: '0501766663', subject: 'اسلاميات', role: 'teacher', active: true },
   { uid: 't_18', name: 'فيصل عبدالله الحويل', phone: '0544005449', subject: 'اسلاميات', role: 'teacher', active: true },
+  { uid: 't_19', name: 'سلمان علي المشاري', phone: '0504934280', subject: 'وكيل الطلابي', role: 'teacher', active: true },
 ];
 
 export const SCHOOL_ADMIN_ACCOUNT = {

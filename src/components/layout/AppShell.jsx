@@ -27,10 +27,19 @@ export function AppShell({
   const canAccessAdmin = canManageGuardianNotifications(user);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FAF8F3] text-[#15445a] flex flex-col">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#FAF8F3] text-[#15445a] flex flex-col">
       {/* الشريط العلوي */}
-      <header className="no-print sticky top-0 z-30 bg-[#15445a] text-white shadow-md pt-[env(safe-area-inset-top)]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <header
+        className="no-print sticky top-0 z-30 w-full bg-[#15445a] text-white shadow-md"
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+      >
+        <div
+          className="w-full max-w-none lg:max-w-7xl mx-auto py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0"
+          style={{
+            paddingLeft: 'max(1rem, env(safe-area-inset-left))',
+            paddingRight: 'max(1rem, env(safe-area-inset-right))',
+          }}
+        >
           <div className="flex items-center justify-between gap-3 min-w-0">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-white/10 border border-[#c1b48a]/40 flex items-center justify-center shrink-0">
@@ -128,8 +137,14 @@ export function AppShell({
 
         {/* شريط التبويب بين لوحة المتابعة وشاشة الرصد */}
         {canAccessAdmin && (
-          <div className="bg-[#0f3445] border-t border-white/10">
-            <div className="max-w-7xl mx-auto px-3 sm:px-6 grid grid-cols-2 sm:flex gap-2 py-1.5">
+          <div className="w-full bg-[#0f3445] border-t border-white/10">
+            <div
+              className="w-full max-w-none lg:max-w-7xl mx-auto grid grid-cols-2 sm:flex gap-2 py-1.5 min-w-0"
+              style={{
+                paddingLeft: 'max(1rem, env(safe-area-inset-left))',
+                paddingRight: 'max(1rem, env(safe-area-inset-right))',
+              }}
+            >
               <button
                 type="button"
                 onClick={() => onTabChange('admin')}
@@ -160,7 +175,13 @@ export function AppShell({
       </header>
 
       {/* المحتوى الرئيسي */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 min-w-0">
+      <main
+        className="flex-1 w-full max-w-none lg:max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6 min-w-0"
+        style={{
+          paddingLeft: 'max(0.75rem, env(safe-area-inset-left))',
+          paddingRight: 'max(0.75rem, env(safe-area-inset-right))',
+        }}
+      >
         {children}
       </main>
     </div>

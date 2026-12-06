@@ -424,10 +424,10 @@ export function TeacherQuickView({
 
   return (
     <>
-      <div className="no-print space-y-4">
+      <div className="no-print space-y-4 w-full max-w-full min-w-0">
       {/* ١. شريط الحصة والتاريخ وملخص الحضور */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <BentoCard accent="navy" className="lg:col-span-7">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0 max-w-full">
+        <BentoCard accent="navy" className="lg:col-span-7 min-w-0 max-w-full">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 className="text-base sm:text-lg font-extrabold text-[#15445a] flex items-center gap-2">
               <Users className="w-5 h-5 text-[#19a9a6]" />
@@ -444,8 +444,8 @@ export function TeacherQuickView({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-            <div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 min-w-0 max-w-full">
+            <div className="min-w-0 max-w-full">
               <label className="block text-xs font-bold text-[#15445a]/75 mb-1 flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-[#19a9a6]" />
                 الحصة
@@ -463,7 +463,7 @@ export function TeacherQuickView({
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0 max-w-full">
               <label className="block text-xs font-bold text-[#15445a]/75 mb-1 flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-[#19a9a6]" />
                 التاريخ
@@ -476,7 +476,7 @@ export function TeacherQuickView({
               />
             </div>
 
-            <div className="col-span-2 sm:col-span-1">
+            <div className="col-span-2 sm:col-span-1 min-w-0 max-w-full">
               <label className="block text-xs font-bold text-[#15445a]/75 mb-1 flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-[#19a9a6]" />
                 اليوم
@@ -520,9 +520,9 @@ export function TeacherQuickView({
       </div>
 
       {/* الشبكة الثنائية: اليمين (٢. تحديد المادة والفصل + قائمة الطلاب) | اليسار (٣. تسجيل واجب أو ملاحظة صفية + ٤. سجل الملاحظات) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start min-w-0 max-w-full">
         {/* العمود الأيمن: ٢. تحديد المادة والفصل */}
-        <BentoCard accent="teal" className="lg:col-span-5 space-y-4">
+        <BentoCard accent="teal" className="lg:col-span-5 space-y-4 min-w-0 max-w-full">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-extrabold text-[#15445a] flex items-center gap-2">
               <UserCheck className="w-5 h-5 text-[#19a9a6]" />
@@ -541,8 +541,8 @@ export function TeacherQuickView({
           </div>
 
           {/* الحقول العلوية مرتبة بمرونة (grid-cols-2 على الجوال) لمنع التكبير في Safari */}
-          <div className="grid grid-cols-2 sm:grid-cols-1 gap-2.5 sm:gap-3" dir="rtl">
-            <div>
+          <div className="grid grid-cols-2 sm:grid-cols-1 gap-2.5 sm:gap-3 min-w-0 max-w-full" dir="rtl">
+            <div className="min-w-0 max-w-full">
               <label className="block text-xs font-bold text-[#15445a] mb-1">
                 المادة الدراسية
               </label>
@@ -559,7 +559,7 @@ export function TeacherQuickView({
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0 max-w-full">
               <label className="block text-xs font-bold text-[#15445a] mb-1">
                 الفصل
               </label>
@@ -703,9 +703,9 @@ export function TeacherQuickView({
         </BentoCard>
 
         {/* العمود الأيسر: ٣. تسجيل واجب أو ملاحظة صفية + ٤. سجل الملاحظات */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="lg:col-span-7 space-y-4 min-w-0 max-w-full">
           {/* ٣. تسجيل واجب أو ملاحظة صفية */}
-          <BentoCard accent="gold" className="space-y-4">
+          <BentoCard accent="gold" className="space-y-4 min-w-0 max-w-full">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <h2 className="text-base sm:text-lg font-extrabold text-[#15445a]">
                 ٣. تسجيل واجب أو ملاحظة صفية
@@ -788,9 +788,9 @@ export function TeacherQuickView({
             )}
 
             {/* صف القائمتين المنسدلتين المتجاورتين (RTL) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0 max-w-full">
               {/* اليمين: اسم المعلم */}
-              <div>
+              <div className="min-w-0 max-w-full">
                 <label className="block text-xs font-bold text-[#15445a] mb-1">
                   اسم المعلم
                 </label>
@@ -824,7 +824,7 @@ export function TeacherQuickView({
               </div>
 
               {/* اليسار: نوع الملاحظة */}
-              <div className="flex flex-col justify-end">
+              <div className="flex flex-col justify-end min-w-0 max-w-full">
                 <label className="block text-xs font-bold text-[#15445a] mb-1">
                   نوع الملاحظة
                 </label>

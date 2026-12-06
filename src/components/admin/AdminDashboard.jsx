@@ -218,8 +218,8 @@ export function AdminDashboard({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 min-w-0 max-w-full">
+            <div className="min-w-0 max-w-full">
               <label className="block text-xs font-bold text-[#15445a]/75 mb-1">
                 الفصل
               </label>
@@ -240,7 +240,7 @@ export function AdminDashboard({
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0 max-w-full">
               <label className="block text-xs font-bold text-[#15445a]/75 mb-1">
                 الطالب (للتقرير الفردي)
               </label>
@@ -258,16 +258,16 @@ export function AdminDashboard({
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0 max-w-full">
               <label className="block text-xs font-bold text-[#15445a]/75 mb-1">
                 التاريخ (اتركه فارغاً للكل)
               </label>
-              <div className="flex gap-1.5">
+              <div className="flex gap-1.5 min-w-0 max-w-full">
                 <input
                   type="date"
                   value={filterDate}
                   onChange={(e) => setFilterDate(e.target.value)}
-                  className="flex-1 px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-sm font-bold text-[#15445a]"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-base sm:text-sm font-bold text-[#15445a]"
                 />
                 {filterDate && (
                   <button
@@ -281,7 +281,7 @@ export function AdminDashboard({
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0 max-w-full">
               <label className="block text-xs font-bold text-[#15445a]/75 mb-1">
                 نوع الحالة / الملاحظة
               </label>

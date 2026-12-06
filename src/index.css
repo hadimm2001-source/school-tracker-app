@@ -16,10 +16,20 @@
     background-color: #FAF8F3;
     color: #15445a;
     direction: rtl;
+    width: 100%;
+    max-width: 100%;
     overflow-x: hidden;
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
     padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  input[type="date"],
+  select {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    appearance: none;
+    -webkit-appearance: none;
   }
 
   button,

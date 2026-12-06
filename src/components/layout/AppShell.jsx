@@ -184,6 +184,12 @@ export function AppShell({
       >
         {children}
       </main>
+
+      {/* تذييل الصفحة */}
+      <footer className="no-print w-full border-t border-[#15445a]/10 bg-white/60 py-3 px-4 text-center text-xs font-bold text-[#15445a]/75">
+        إعداد الموجه الطلابي:{' '}
+        <span className="text-[#15445a] font-extrabold">عبدالهادي المحسن</span>
+      </footer>
     </div>
   );
 }

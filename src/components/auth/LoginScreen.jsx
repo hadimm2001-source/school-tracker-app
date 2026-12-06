@@ -52,7 +52,7 @@ export function LoginScreen() {
       className="min-h-screen bg-[#FAF8F3] flex items-center justify-center p-4"
       dir="rtl"
     >
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-md space-y-4">
         <BentoCard accent="navy" className="p-6 sm:p-8">
           <div className="flex flex-col items-center text-center mb-6">
             <div className="w-14 h-14 rounded-2xl bg-[#15445a] text-[#c1b48a] flex items-center justify-center mb-3 shadow-md">
@@ -198,6 +198,11 @@ export function LoginScreen() {
             </form>
           )}
         </BentoCard>
+
+        <p className="text-center text-xs sm:text-sm font-bold text-[#15445a]/75">
+          إعداد الموجه الطلابي:{' '}
+          <span className="text-[#15445a] font-extrabold">عبدالهادي المحسن</span>
+        </p>
       </div>
     </div>
   );

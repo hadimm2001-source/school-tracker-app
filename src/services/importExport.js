@@ -178,6 +178,8 @@ export function exportRecordsToWordDoc({
           <td>${escapeHtml(r.className)}</td>
           <td>${escapeHtml(r.date)}</td>
           <td>${escapeHtml(getPeriodLabel(r.period))}</td>
+          <td>${escapeHtml(r.subject || '—')}</td>
+          <td>${escapeHtml(r.teacherName || '—')}</td>
           <td>${escapeHtml(status)}</td>
           <td>${escapeHtml(notes)}</td>
           <td>${escapeHtml(r.customNote || '—')}</td>
@@ -219,6 +221,8 @@ export function exportRecordsToWordDoc({
               <th>الفصل</th>
               <th>التاريخ</th>
               <th>الحصة</th>
+              <th>المادة</th>
+              <th>المعلم</th>
               <th>الحالة</th>
               <th>الملاحظات السريعة</th>
               <th>ملاحظة المعلم</th>
@@ -227,7 +231,7 @@ export function exportRecordsToWordDoc({
           <tbody>
             ${
               rowsHtml ||
-              '<tr><td colspan="8" style="text-align:center;">لا توجد سجلات مطابقة</td></tr>'
+              '<tr><td colspan="10" style="text-align:center;">لا توجد سجلات مطابقة</td></tr>'
             }
           </tbody>
         </table>

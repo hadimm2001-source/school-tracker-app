@@ -43,6 +43,7 @@ export function AdminDashboard({
   const [filterStudentId, setFilterStudentId] = useState('all');
   const [filterDate, setFilterDate] = useState(getTodayISO);
   const [filterType, setFilterType] = useState('all');
+  const [exportingExcel, setExportingExcel] = useState(false);
 
   const studentsInSelectedClass = useMemo(() => {
     if (filterClassId === 'all') return students;
@@ -101,6 +102,24 @@ export function AdminDashboard({
       subtitle: reportSubtitle,
       records: filteredRecords,
     });
+  };
+
+  const handleExportExcel = async () => {
+    setExportingExcel(true);
+    try {
+      const { exportNotesLogToExcel } = await import('../../services/excelExport');
+      await exportNotesLogToExcel({
+        records: filteredRecords,
+        students,
+      });
+    } catch (err) {
+      console.error('فشل تصدير ملف Excel:', err);
+      window.alert(
+        `تعذر تصدير ملف Excel: ${err?.message || 'حدث خطأ غير متوقع.'}`
+      );
+    } finally {
+      setExportingExcel(false);
+    }
   };
 
   const handleAdminWhatsApp = async (rec) => {
@@ -168,6 +187,16 @@ export function AdminDashboard({
                   </button>
                 </div>
               )}
+
+              <button
+                type="button"
+                disabled={exportingExcel || filteredRecords.length === 0}
+                onClick={handleExportExcel}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#07a869] hover:bg-[#068d58] text-white text-xs font-bold transition disabled:opacity-50"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                {exportingExcel ? 'جاري التصدير...' : 'تصدير Excel'}
+              </button>
 
               <button
                 type="button"

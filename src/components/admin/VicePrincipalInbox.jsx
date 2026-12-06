@@ -18,9 +18,7 @@ export function VicePrincipalInbox({ records = [], currentUser }) {
   );
 
   const handleNotifyGuardian = async (rec) => {
-    const waUrl = buildWhatsAppLink(rec, {
-      senderTitle: 'إدارة مدرسة الجشة المتوسطة',
-    });
+    const waUrl = buildWhatsAppLink(rec, { currentUser });
     window.open(waUrl, '_blank', 'noopener,noreferrer');
 
     if (!rec.whatsappSent) {

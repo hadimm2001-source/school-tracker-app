@@ -1,4 +1,5 @@
 import {
+  getArabicDayName,
   getPeriodLabel,
   getQuickNoteLabel,
   getStatusMeta,
@@ -32,41 +33,53 @@ export function extractLast9Digits(phone) {
   return last9.startsWith('5') ? last9 : '';
 }
 
+export function resolveWhatsAppSignature(currentUser) {
+  if (
+    currentUser?.uid === 't_19' ||
+    currentUser?.subject === 'وكيل الطلابي'
+  ) {
+    return 'وكيل الشؤون الطلابية: أ. سلمان علي المشاري';
+  }
+  return 'الموجه الطلابي: أ. عبدالهادي بن محمد المحسن';
+}
+
 export function buildWhatsAppLink(record, options = {}) {
   const phone = normalizeSaudiPhone(record.guardianPhone);
+  const studentName = record.studentName || '';
+  const className = record.className || 'غير محدد';
+  const date = record.date || '';
+  const dayName = getArabicDayName(date);
+  const subject = record.subject || 'غير محددة';
+  const period = getPeriodLabel(record.period);
   const statusLabel = getStatusMeta(record.status).label;
-  const periodLabel = getPeriodLabel(record.period);
   const notesList = (record.quickNotes || []).map(getQuickNoteLabel);
-
-  const primaryObservation =
-    notesList.length > 0 ? notesList.join('، ') : statusLabel;
-  const detailsText =
-    record.customNote && record.customNote.trim()
-      ? ` — ${record.customNote.trim()}`
-      : '';
-  const recordedCase = `${primaryObservation}${detailsText}`;
-  const senderFooter =
-    options.senderTitle || 'إدارة مدرسة الجشة المتوسطة';
+  const noteType = notesList.length > 0 ? notesList.join('، ') : statusLabel;
+  const details = record.customNote ? record.customNote.trim() : '';
+  const senderSignature =
+    options.senderSignature || resolveWhatsAppSignature(options.currentUser);
 
   const lines = [
-    'السلام عليكم ورحمة الله وبركاته،',
+    'السلام عليكم ورحمة الله وبركاته،،',
+    `ولي أمر الطالب الفاضل: ${studentName} — الصف: ${className}`,
     '',
-    `ولي أمر الطالب: *${record.studentName || ''}*`,
-    '',
-    'نود إشعاركم بأنه تمت متابعة ابنكم في مدرسة الجشة المتوسطة، وذلك وفق البيانات التالية:',
-    '',
-    `- *الصف والفصل:* ${record.className || 'غير محدد'}`,
-    `- *التاريخ:* ${record.date || ''}`,
-    `- *الحصة الدراسية:* ${periodLabel}`,
-    `- *المادة:* ${record.subject || 'غير محددة'}`,
-    `- *الحالة المسجلة:* ${recordedCase}`,
-    '',
-    'نأمل منكم الاطلاع على الإشعار، والتعاون مع المدرسة في متابعة ابنكم وتعزيز التزامه الدراسي والسلوكي؛ بما يسهم في تحسين مستواه وتحقيق الأهداف التربوية والتعليمية المنشودة.',
-    '',
-    'شاكرين لكم حسن تعاونكم واهتمامكم.',
-    '',
-    `*${senderFooter}*`,
+    'نحيطكم علماً بما تم رصده خلال المتابعة اليومية في مدرسة الجشة المتوسطة:',
+    `• اليوم والتاريخ: ${dayName}، ${date}`,
+    `• المادة / الحصة: ${subject} — ${period}`,
+    `• نوع الملاحظة: ${noteType}`,
   ];
+
+  if (details) {
+    lines.push(`• التفاصيل: ${details}`);
+  }
+
+  lines.push(
+    '',
+    'نأمل منكم التكرم بمتابعة ابننا والتعاون معنا لما فيه مصلحته وتفوقه الدراسي، وشاكرين لكم حسن تواصلكم وتعاونكم الدائم.',
+    '',
+    'مع خالص التحية،',
+    senderSignature,
+    'مدرسة الجشة المتوسطة'
+  );
 
   const text = encodeURIComponent(lines.join('\n'));
   return phone

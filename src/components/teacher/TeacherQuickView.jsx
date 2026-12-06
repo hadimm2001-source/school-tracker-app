@@ -389,9 +389,7 @@ export function TeacherQuickView({
 
   const handleSendWhatsAppFromLog = async (rec) => {
     if (!canSendWhatsApp) return;
-    const waUrl = buildWhatsAppLink(rec, {
-      senderTitle: 'إدارة مدرسة الجشة المتوسطة',
-    });
+    const waUrl = buildWhatsAppLink(rec, { currentUser: user });
     window.open(waUrl, '_blank', 'noopener,noreferrer');
     if (!rec.whatsappSent) {
       await saveDailyRecord({

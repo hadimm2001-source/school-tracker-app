@@ -105,7 +105,7 @@ export function AdminDashboard({
 
   const handleAdminWhatsApp = async (rec) => {
     window.open(
-      buildWhatsAppLink(rec, { senderTitle: 'إدارة مدرسة الجشة المتوسطة' }),
+      buildWhatsAppLink(rec, { currentUser: user }),
       '_blank',
       'noopener,noreferrer'
     );

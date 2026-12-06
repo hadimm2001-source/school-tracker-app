@@ -14,6 +14,7 @@ import {
   SCHOOL_ADMIN_ACCOUNT,
 } from '../constants/tracking';
 import { extractLast9Digits } from '../services/whatsapp';
+import { updateAppBadgeAndTitle } from '../services/notifications';
 
 const AuthContext = createContext(null);
 const AUTH_USER_STORAGE_KEY = 'st_app_auth_user_v2';
@@ -236,6 +237,7 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     setAuthError('');
     setUser(null);
+    updateAppBadgeAndTitle(0);
     try {
       localStorage.removeItem(AUTH_USER_STORAGE_KEY);
     } catch {

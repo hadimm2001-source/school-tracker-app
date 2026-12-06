@@ -70,3 +70,24 @@ export function showBrowserNotification({ title, body, tag }) {
     // تجاهل أخطاء إشعارات المتصفح في البيئات المقيدة
   }
 }
+
+const DEFAULT_DOCUMENT_TITLE = 'نظام المتابعة اليومية - مدرسة الجشة المتوسطة';
+
+export function updateAppBadgeAndTitle(pendingCount) {
+  const count = Number(pendingCount) || 0;
+  try {
+    if (count > 0) {
+      if ('setAppBadge' in navigator) {
+        Promise.resolve(navigator.setAppBadge(count)).catch(() => {});
+      }
+      document.title = `(${count}) نظام المتابعة اليومية`;
+    } else {
+      if ('clearAppBadge' in navigator) {
+        Promise.resolve(navigator.clearAppBadge()).catch(() => {});
+      }
+      document.title = DEFAULT_DOCUMENT_TITLE;
+    }
+  } catch {
+    // تجاهل في المتصفحات التي لا تدعم Badging API
+  }
+}

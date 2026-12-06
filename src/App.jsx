@@ -16,6 +16,7 @@ import {
 import {
   playGentleAlertChime,
   showBrowserNotification,
+  updateAppBadgeAndTitle,
 } from './services/notifications';
 import { AppShell } from './components/layout/AppShell';
 import { LoginScreen } from './components/auth/LoginScreen';
@@ -88,6 +89,9 @@ function TrackerWorkspace() {
     if (isFirebaseConfigured && !auth?.currentUser) return undefined;
 
     const unsubPending = subscribePendingReferrals((pendingList) => {
+      const pendingCount = pendingList.length;
+      updateAppBadgeAndTitle(pendingCount);
+
       if (!referralInitRef.current) {
         knownReferralIdsRef.current = new Set(pendingList.map((r) => r.id));
         referralInitRef.current = true;
@@ -122,7 +126,10 @@ function TrackerWorkspace() {
       }
     });
 
-    return () => unsubPending();
+    return () => {
+      unsubPending();
+      updateAppBadgeAndTitle(0);
+    };
   }, [loading, user, firebaseUid, canManageNotifications]);
 
   if (loading) {

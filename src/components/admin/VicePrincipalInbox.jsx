@@ -1,16 +1,26 @@
 import { useMemo, useState } from 'react';
-import { BellRing, CheckCheck, MessageCircle } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, MessageCircle } from 'lucide-react';
 import {
   getPeriodLabel,
   getQuickNoteLabel,
   getStatusMeta,
 } from '../../constants/tracking';
 import { saveDailyRecord } from '../../services/dataService';
+import {
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+} from '../../services/notifications';
 import { buildWhatsAppLink } from '../../services/whatsapp';
 import { BentoCard } from '../layout/BentoCard';
 
 export function VicePrincipalInbox({ records = [], currentUser }) {
   const [busyId, setBusyId] = useState('');
+  const [notifPerm, setNotifPerm] = useState(getBrowserNotificationPermission);
+
+  const handleEnableNotifications = async () => {
+    const result = await requestBrowserNotificationPermission();
+    setNotifPerm(result);
+  };
 
   const pendingReferrals = useMemo(
     () => records.filter((r) => r.vpStatus === 'pending'),
@@ -66,17 +76,35 @@ export function VicePrincipalInbox({ records = [], currentUser }) {
           </div>
         </div>
 
-        <span
-          className={`px-3 py-1 rounded-full text-xs font-extrabold ${
-            pendingReferrals.length > 0
-              ? 'bg-rose-600 text-white shadow-xs'
-              : 'bg-[#07a869]/12 text-[#07a869]'
-          }`}
-        >
-          {pendingReferrals.length > 0
-            ? `${pendingReferrals.length} إشعار معلق`
-            : 'لا توجد إشعارات معلقة'}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {notifPerm === 'default' && (
+            <button
+              type="button"
+              onClick={handleEnableNotifications}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#19a9a6]/15 hover:bg-[#19a9a6] text-[#15445a] hover:text-white border border-[#19a9a6]/40 text-xs font-bold transition"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              تفعيل تنبيهات المتصفح
+            </button>
+          )}
+          {notifPerm === 'granted' && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#07a869]/12 text-[#07a869] text-[11px] font-bold">
+              <Bell className="w-3 h-3" />
+              تنبيهات الخلفية مفعّلة ✓
+            </span>
+          )}
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-extrabold ${
+              pendingReferrals.length > 0
+                ? 'bg-rose-600 text-white shadow-xs'
+                : 'bg-[#07a869]/12 text-[#07a869]'
+            }`}
+          >
+            {pendingReferrals.length > 0
+              ? `${pendingReferrals.length} إشعار معلق`
+              : 'لا توجد إشعارات معلقة'}
+          </span>
+        </div>
       </div>
 
       {pendingReferrals.length === 0 ? (

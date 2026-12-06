@@ -1,13 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { auth, isFirebaseConfigured } from './firebase';
-import { canManageGuardianNotifications } from './constants/tracking';
+import {
+  canManageGuardianNotifications,
+  getQuickNoteLabel,
+  getStatusMeta,
+} from './constants/tracking';
 import {
   subscribeClasses,
   subscribeDailyRecords,
+  subscribePendingReferrals,
   subscribeStudents,
   subscribeTeachers,
 } from './services/dataService';
+import {
+  playGentleAlertChime,
+  showBrowserNotification,
+} from './services/notifications';
 import { AppShell } from './components/layout/AppShell';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { TeacherQuickView } from './components/teacher/TeacherQuickView';
@@ -25,6 +34,9 @@ function TrackerWorkspace() {
   const [importOpen, setImportOpen] = useState(false);
   const [addStudentOpen, setAddStudentOpen] = useState(false);
   const [importToast, setImportToast] = useState('');
+  const [referralToast, setReferralToast] = useState(null);
+  const referralInitRef = useRef(false);
+  const knownReferralIdsRef = useRef(new Set());
 
   // عزل السجلات للمعلمين العاديين فقط، بينما يرى الوكيل والإدارة والموجه كافة السجلات
   const canManageNotifications = canManageGuardianNotifications(user);
@@ -66,6 +78,53 @@ function TrackerWorkspace() {
     };
   }, [loading, user, firebaseUid]);
 
+  // مستمع لحظي للإحالات الجديدة (vpStatus === 'pending') للوكيل والإدارة
+  useEffect(() => {
+    referralInitRef.current = false;
+    knownReferralIdsRef.current = new Set();
+    setReferralToast(null);
+
+    if (loading || !user || !canManageNotifications) return undefined;
+    if (isFirebaseConfigured && !auth?.currentUser) return undefined;
+
+    const unsubPending = subscribePendingReferrals((pendingList) => {
+      if (!referralInitRef.current) {
+        knownReferralIdsRef.current = new Set(pendingList.map((r) => r.id));
+        referralInitRef.current = true;
+        return;
+      }
+
+      const newlyAdded = pendingList.filter(
+        (r) => !knownReferralIdsRef.current.has(r.id)
+      );
+      knownReferralIdsRef.current = new Set(pendingList.map((r) => r.id));
+
+      if (newlyAdded.length > 0) {
+        const latest = newlyAdded[0];
+        const noteLabels = (latest.quickNotes || []).map(getQuickNoteLabel);
+        const noteText =
+          noteLabels.join('، ') || getStatusMeta(latest.status).label;
+
+        playGentleAlertChime();
+        setReferralToast({
+          id: latest.id,
+          studentName: latest.studentName,
+          teacherName: latest.teacherName,
+          noteText,
+          className: latest.className,
+        });
+
+        showBrowserNotification({
+          title: `إحالة جديدة: ${latest.studentName}`,
+          body: `المعلم: ${latest.teacherName || '—'} • ${noteText}`,
+          tag: `vp_${latest.id}`,
+        });
+      }
+    });
+
+    return () => unsubPending();
+  }, [loading, user, firebaseUid, canManageNotifications]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#FAF8F3] flex items-center justify-center text-[#15445a] font-bold">
@@ -87,6 +146,32 @@ function TrackerWorkspace() {
       onOpenImport={() => setImportOpen(true)}
       onOpenAddStudent={() => setAddStudentOpen(true)}
     >
+      {referralToast && (
+        <div
+          dir="rtl"
+          className="no-print mb-4 px-4 py-3 rounded-2xl bg-amber-50 border-2 border-[#c1b48a] text-[#15445a] text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 shadow-sm"
+        >
+          <div>
+            <span className="font-extrabold text-amber-800 ml-1.5">
+              إشعار محال جديد:
+            </span>
+            <span>
+              الطالب <strong>{referralToast.studentName}</strong>
+              {referralToast.className ? ` (${referralToast.className})` : ''} —{' '}
+              {referralToast.noteText} • بواسطة المعلم:{' '}
+              <strong>{referralToast.teacherName || '—'}</strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setReferralToast(null)}
+            className="px-2.5 py-1 rounded-lg bg-white border border-[#c1b48a]/60 text-xs font-bold hover:bg-[#FAF8F3]"
+          >
+            إغلاق
+          </button>
+        </div>
+      )}
+
       {importToast && (
         <div
           dir="rtl"

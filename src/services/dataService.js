@@ -6,6 +6,7 @@ import {
   deleteDoc,
   writeBatch,
   query,
+  where,
   orderBy,
   limit,
   serverTimestamp,
@@ -150,6 +151,39 @@ export function subscribeDailyRecords(callback) {
     },
     (err) => {
       console.error('خطأ في قراءة السجلات اليومية:', err);
+      callback([]);
+    }
+  );
+}
+
+export function subscribePendingReferrals(callback) {
+  if (!isFirebaseConfigured || !db) {
+    return subscribeLocal('records', SEED_RECORDS, (all) => {
+      callback(all.filter((r) => r.vpStatus === 'pending'));
+    });
+  }
+  const q = query(
+    collection(db, 'daily_records'),
+    where('vpStatus', '==', 'pending')
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      callback(
+        snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            ...data,
+            updatedAt: data.updatedAt?.toDate
+              ? data.updatedAt.toDate().toISOString()
+              : data.updatedAt || new Date().toISOString(),
+          };
+        })
+      );
+    },
+    (err) => {
+      console.error('خطأ في متابعة الإشعارات المحالة:', err);
       callback([]);
     }
   );

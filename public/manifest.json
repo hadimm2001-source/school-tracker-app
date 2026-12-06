@@ -1,0 +1,27 @@
+{
+  "name": "نظام المتابعة اليومية - مدرسة الجشة المتوسطة",
+  "short_name": "متابعة الجشة",
+  "description": "نظام المتابعة اليومية للحصص والسلوك — مدرسة الجشة المتوسطة",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "theme_color": "#15445a",
+  "background_color": "#FAF8F3",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

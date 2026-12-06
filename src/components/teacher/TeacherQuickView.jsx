@@ -11,6 +11,7 @@ import {
   Printer,
   Save,
   Search,
+  Send,
   Trash2,
   UserCheck,
   Users,
@@ -22,6 +23,7 @@ import {
   QUICK_NOTE_OPTIONS,
   STATUS_OPTIONS,
   SUBJECT_OPTIONS,
+  canManageGuardianNotifications,
   getArabicDayName,
   getPeriodLabel,
   getQuickNoteLabel,
@@ -64,7 +66,8 @@ export function TeacherQuickView({
 }) {
   const { user } = useAuth();
   const isSystemAdmin = user?.role === 'admin';
-  const isTeacherUser = user?.role === 'teacher';
+  const canSendWhatsApp = canManageGuardianNotifications(user);
+  const isTeacherUser = user?.role === 'teacher' && !canSendWhatsApp;
   const [selectedSubject, setSelectedSubject] = useState(() =>
     user?.role === 'teacher'
       ? matchSubjectOption(user.subject)
@@ -294,15 +297,11 @@ export function TeacherQuickView({
     setFeedbackMsg('');
   };
 
-  const handleSaveObservation = async (sendWhatsApp = false) => {
+  const handleSaveObservation = async (sendToVicePrincipal = false) => {
     if (!hasSelection) return;
     setFeedbackMsg('');
     if (!isTeacherUser && !selectedTeacherId) {
       setFeedbackMsg('يرجى اختيار اسم المعلم أولاً.');
-      return;
-    }
-
-    if (isMultiSelect && sendWhatsApp) {
       return;
     }
 
@@ -323,23 +322,18 @@ export function TeacherQuickView({
         payload.teacherName = selectedTeacher?.name || payload.teacherName;
         payload.subject =
           selectedSubject || selectedTeacher?.subject || payload.subject;
-        if (sendWhatsApp) {
-          payload.whatsappSent = true;
-          payload.whatsappSentAt = new Date().toISOString();
+        if (sendToVicePrincipal) {
+          payload.sentToVicePrincipal = true;
+          payload.vpStatus = 'pending';
         }
 
-        const saved = await saveDailyRecord(payload);
+        await saveDailyRecord(payload);
         setFeedbackMsg(
-          sendWhatsApp
-            ? 'تم حفظ الملاحظة وتحديث حالة الإرسال عبر واتساب.'
+          sendToVicePrincipal
+            ? 'تم حفظ الملاحظة وإرسالها لوكيل المدرسة بنجاح.'
             : 'تم حفظ الملاحظة بنجاح.'
         );
         setNoteDetails('');
-
-        if (sendWhatsApp) {
-          const waUrl = buildWhatsAppLink(saved);
-          window.open(waUrl, '_blank', 'noopener,noreferrer');
-        }
       } else {
         const payloads = selectedStudents.map((stu) => {
           const existing = recordByStudentId.get(stu.id);
@@ -356,12 +350,18 @@ export function TeacherQuickView({
           payload.teacherName = selectedTeacher?.name || payload.teacherName;
           payload.subject =
             selectedSubject || selectedTeacher?.subject || payload.subject;
+          if (sendToVicePrincipal) {
+            payload.sentToVicePrincipal = true;
+            payload.vpStatus = 'pending';
+          }
           return payload;
         });
 
         await saveDailyRecordsBatch(payloads);
         setFeedbackMsg(
-          `تم حفظ الملاحظة لـ ${selectedStudents.length} طلاب بنجاح.`
+          sendToVicePrincipal
+            ? `تم حفظ الملاحظة وإرسالها لوكيل المدرسة لـ ${selectedStudents.length} طلاب بنجاح.`
+            : `تم حفظ الملاحظة لـ ${selectedStudents.length} طلاب بنجاح.`
         );
         setNoteDetails('');
         setSelectedStudentIds([]);
@@ -388,7 +388,10 @@ export function TeacherQuickView({
   };
 
   const handleSendWhatsAppFromLog = async (rec) => {
-    const waUrl = buildWhatsAppLink(rec);
+    if (!canSendWhatsApp) return;
+    const waUrl = buildWhatsAppLink(rec, {
+      senderTitle: 'إدارة مدرسة الجشة المتوسطة',
+    });
     window.open(waUrl, '_blank', 'noopener,noreferrer');
     if (!rec.whatsappSent) {
       await saveDailyRecord({
@@ -868,36 +871,30 @@ export function TeacherQuickView({
             )}
 
             {/* الزران الرئيسيان */}
-            <div className="space-y-2 pt-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  disabled={!hasSelection || saving}
-                  onClick={() => handleSaveObservation(false)}
-                  className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#15445a] hover:bg-[#103445] text-white text-sm font-bold transition disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4" />
-                  {isMultiSelect
-                    ? `حفظ الملاحظة (${selectedStudents.length} طلاب)`
-                    : 'حفظ الملاحظة'}
-                </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                disabled={!hasSelection || saving}
+                onClick={() => handleSaveObservation(false)}
+                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#15445a] hover:bg-[#103445] text-white text-sm font-bold transition disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                {isMultiSelect
+                  ? `حفظ الملاحظة (${selectedStudents.length} طلاب)`
+                  : 'حفظ الملاحظة'}
+              </button>
 
-                <button
-                  type="button"
-                  disabled={!hasSelection || isMultiSelect || saving}
-                  onClick={() => handleSaveObservation(true)}
-                  className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#07a869] hover:bg-[#068d58] text-white text-sm font-bold transition disabled:opacity-50"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  حفظ وإشعار عبر واتساب
-                </button>
-              </div>
-
-              {isMultiSelect && (
-                <p className="text-[11px] font-bold text-[#15445a]/65">
-                  إشعار واتساب المباشر متاح عند اختيار طالب واحد فقط لتجنب حظر النوافذ المنبثقة في المتصفح.
-                </p>
-              )}
+              <button
+                type="button"
+                disabled={!hasSelection || saving}
+                onClick={() => handleSaveObservation(true)}
+                className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#07a869] hover:bg-[#068d58] text-white text-sm font-bold transition disabled:opacity-50"
+              >
+                <Send className="w-4 h-4" />
+                {isMultiSelect
+                  ? `حفظ وإرسال لوكيل المدرسة (${selectedStudents.length} طلاب)`
+                  : 'حفظ وإرسال لوكيل المدرسة'}
+              </button>
             </div>
           </BentoCard>
 
@@ -973,6 +970,16 @@ export function TeacherQuickView({
                           >
                             {st.label}
                           </span>
+                          {rec.vpStatus === 'pending' && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                              محال لوكيل المدرسة
+                            </span>
+                          )}
+                          {rec.vpStatus === 'handled' && (
+                            <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] text-[11px] font-bold">
+                              تمت المعالجة ✓
+                            </span>
+                          )}
                           {rec.whatsappSent && (
                             <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] text-[11px] font-bold">
                               تم الإرسال ✓
@@ -1005,14 +1012,16 @@ export function TeacherQuickView({
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleSendWhatsAppFromLog(rec)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#07a869]/12 hover:bg-[#07a869] text-[#07a869] hover:text-white text-xs font-bold transition"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          واتساب
-                        </button>
+                        {canSendWhatsApp && (
+                          <button
+                            type="button"
+                            onClick={() => handleSendWhatsAppFromLog(rec)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#07a869]/12 hover:bg-[#07a869] text-[#07a869] hover:text-white text-xs font-bold transition"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            واتساب
+                          </button>
+                        )}
                         {isSystemAdmin && (
                           <button
                             type="button"

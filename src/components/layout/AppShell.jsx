@@ -8,7 +8,10 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { ROLE_LABELS } from '../../constants/tracking';
+import {
+  ROLE_LABELS,
+  canManageGuardianNotifications,
+} from '../../constants/tracking';
 import { downloadSampleExcelTemplate } from '../../services/importExport';
 
 export function AppShell({
@@ -21,8 +24,7 @@ export function AppShell({
   const { user, logout } = useAuth();
 
   const isSystemAdmin = user?.role === 'admin';
-  const canAccessAdmin =
-    user?.role === 'admin' || user?.role === 'school_admin';
+  const canAccessAdmin = canManageGuardianNotifications(user);
 
   return (
     <div className="min-h-screen bg-[#FAF8F3] text-[#15445a] flex flex-col">

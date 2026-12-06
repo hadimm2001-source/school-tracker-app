@@ -32,7 +32,7 @@ export function extractLast9Digits(phone) {
   return last9.startsWith('5') ? last9 : '';
 }
 
-export function buildWhatsAppLink(record) {
+export function buildWhatsAppLink(record, options = {}) {
   const phone = normalizeSaudiPhone(record.guardianPhone);
   const statusLabel = getStatusMeta(record.status).label;
   const periodLabel = getPeriodLabel(record.period);
@@ -45,6 +45,8 @@ export function buildWhatsAppLink(record) {
       ? ` — ${record.customNote.trim()}`
       : '';
   const recordedCase = `${primaryObservation}${detailsText}`;
+  const senderFooter =
+    options.senderTitle || 'إدارة مدرسة الجشة المتوسطة';
 
   const lines = [
     'السلام عليكم ورحمة الله وبركاته،',
@@ -63,8 +65,7 @@ export function buildWhatsAppLink(record) {
     '',
     'شاكرين لكم حسن تعاونكم واهتمامكم.',
     '',
-    '*مدرسة الجشة المتوسطة*',
-    `*المعلم: ${record.teacherName || 'المعلم'}*`,
+    `*${senderFooter}*`,
   ];
 
   const text = encodeURIComponent(lines.join('\n'));

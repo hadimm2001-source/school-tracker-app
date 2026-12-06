@@ -116,6 +116,16 @@ export const ROLE_LABELS = {
   admin: 'الموجه الطلابي',
 };
 
+export function canManageGuardianNotifications(user) {
+  if (!user) return false;
+  return (
+    user.role === 'admin' ||
+    user.role === 'school_admin' ||
+    user.uid === 't_19' ||
+    user.subject === 'وكيل الطلابي'
+  );
+}
+
 export function matchSubjectOption(rawSubject) {
   const s = String(rawSubject || '').trim();
   if (!s) return SUBJECT_OPTIONS[0];

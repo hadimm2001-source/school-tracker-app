@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { auth, isFirebaseConfigured } from './firebase';
+import { canManageGuardianNotifications } from './constants/tracking';
 import {
   subscribeClasses,
   subscribeDailyRecords,
@@ -25,17 +26,21 @@ function TrackerWorkspace() {
   const [addStudentOpen, setAddStudentOpen] = useState(false);
   const [importToast, setImportToast] = useState('');
 
-  // عزل السجلات للمعلم بحيث لا يرى إلا ما سجّله هو فقط
+  // عزل السجلات للمعلمين العاديين فقط، بينما يرى الوكيل والإدارة والموجه كافة السجلات
+  const canManageNotifications = canManageGuardianNotifications(user);
   const visibleRecords = useMemo(() => {
-    if (!user || user.role !== 'teacher') return records;
-    return records.filter(
-      (r) => r.teacherId === user.uid || r.teacherName === user.name
-    );
-  }, [records, user]);
+    if (!user) return [];
+    if (user.role === 'teacher' && !canManageNotifications) {
+      return records.filter(
+        (r) => r.teacherId === user.uid || r.teacherName === user.name
+      );
+    }
+    return records;
+  }, [records, user, canManageNotifications]);
 
   useEffect(() => {
     if (!user) return;
-    if (user.role === 'admin' || user.role === 'school_admin') {
+    if (canManageGuardianNotifications(user)) {
       setActiveTab('admin');
     } else {
       setActiveTab('teacher');
@@ -73,9 +78,7 @@ function TrackerWorkspace() {
     return <LoginScreen />;
   }
 
-  const canAccessAdmin =
-    user.role === 'admin' || user.role === 'school_admin';
-  const effectiveTab = canAccessAdmin ? activeTab : 'teacher';
+  const effectiveTab = canManageNotifications ? activeTab : 'teacher';
 
   return (
     <AppShell

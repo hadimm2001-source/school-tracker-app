@@ -26,6 +26,7 @@ import {
 import { buildWhatsAppLink } from '../../services/whatsapp';
 import { BentoCard } from '../layout/BentoCard';
 import { SmartStatsBento } from './SmartStatsBento';
+import { VicePrincipalInbox } from './VicePrincipalInbox';
 import { PrintableReportA4 } from '../reports/PrintableReportA4';
 
 export function AdminDashboard({
@@ -103,7 +104,11 @@ export function AdminDashboard({
   };
 
   const handleAdminWhatsApp = async (rec) => {
-    window.open(buildWhatsAppLink(rec), '_blank', 'noopener,noreferrer');
+    window.open(
+      buildWhatsAppLink(rec, { senderTitle: 'إدارة مدرسة الجشة المتوسطة' }),
+      '_blank',
+      'noopener,noreferrer'
+    );
     if (!rec.whatsappSent) {
       await saveDailyRecord({
         ...rec,
@@ -116,6 +121,9 @@ export function AdminDashboard({
   return (
     <>
       <div className="no-print space-y-5">
+        {/* إشعارات محالة من المعلمين */}
+        <VicePrincipalInbox records={records} currentUser={user} />
+
         {/* بطاقات الإحصائيات الذكية */}
         <SmartStatsBento
           records={filteredRecords}

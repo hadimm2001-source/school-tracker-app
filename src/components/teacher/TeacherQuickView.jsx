@@ -953,11 +953,11 @@ export function TeacherQuickView({
                   return (
                     <div
                       key={rec.id}
-                      className="rounded-xl border border-[#15445a]/12 bg-[#FAF8F3]/60 p-3 flex flex-wrap items-start justify-between gap-2"
+                      className="rounded-xl border border-[#15445a]/12 bg-[#FAF8F3]/60 p-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2"
                     >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-extrabold text-sm text-[#15445a]">
+                      <div className="space-y-1 w-full min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span className="font-extrabold text-sm text-[#15445a] break-words">
                             {rec.studentName}
                           </span>
                           <span className="text-xs text-[#15445a]/65">

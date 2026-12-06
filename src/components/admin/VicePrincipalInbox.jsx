@@ -121,14 +121,14 @@ export function VicePrincipalInbox({ records = [], currentUser }) {
             return (
               <div
                 key={rec.id}
-                className="rounded-xl border border-[#c1b48a]/60 bg-[#FAF8F3] p-3.5 flex flex-wrap items-start justify-between gap-3"
+                className="rounded-xl border border-[#c1b48a]/60 bg-[#FAF8F3] p-3.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3"
               >
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-extrabold text-sm text-[#15445a]">
+                <div className="space-y-1.5 w-full min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="font-extrabold text-sm text-[#15445a] break-words">
                       {rec.studentName}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-white border border-[#15445a]/15 text-[11px] font-bold text-[#15445a]">
+                    <span className="px-2 py-0.5 rounded-full bg-white border border-[#15445a]/15 text-[11px] font-bold text-[#15445a] break-words">
                       {rec.className || '—'}
                     </span>
                     {rec.whatsappSent && (
@@ -138,50 +138,54 @@ export function VicePrincipalInbox({ records = [], currentUser }) {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="font-bold text-[#19a9a6]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs min-w-0 break-words">
+                    <span className="font-bold text-[#19a9a6] break-words">
                       نوع الملاحظة: {notesList.join('، ') || statusLabel}
                     </span>
-                    <span className="text-[#15445a]/40">•</span>
-                    <span className="text-[#15445a]/80">
+                    <span className="text-[#15445a]/40 hidden sm:inline">•</span>
+                    <span className="text-[#15445a]/80 break-words">
                       المادة: {rec.subject || '—'}
                     </span>
-                    <span className="text-[#15445a]/40">•</span>
-                    <span className="text-[#15445a]/80">
+                    <span className="text-[#15445a]/40 hidden sm:inline">•</span>
+                    <span className="text-[#15445a]/80 break-words">
                       المعلم: {rec.teacherName || '—'}
                     </span>
                   </div>
 
                   {rec.customNote && (
-                    <p className="text-xs text-[#15445a]/85 bg-white/80 px-2.5 py-1.5 rounded-lg border border-[#15445a]/10">
+                    <p className="text-xs text-[#15445a]/85 bg-white/80 px-2.5 py-1.5 rounded-lg border border-[#15445a]/10 break-words">
                       {rec.customNote}
                     </p>
                   )}
 
-                  <div className="text-[11px] text-[#15445a]/60">
-                    {rec.date} • {getPeriodLabel(rec.period)} • جوال ولي الأمر:{' '}
+                  <div className="text-[11px] text-[#15445a]/60 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 break-words">
+                    <span>{rec.date}</span>
+                    <span>•</span>
+                    <span>{getPeriodLabel(rec.period)}</span>
+                    <span>•</span>
+                    <span>جوال ولي الأمر:</span>
                     <span dir="ltr">{rec.guardianPhone || 'غير مسجل'}</span>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0">
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => handleNotifyGuardian(rec)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#07a869] hover:bg-[#068d58] text-white text-xs font-bold transition disabled:opacity-50"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded-xl bg-[#07a869] hover:bg-[#068d58] text-white text-xs font-bold transition disabled:opacity-50"
                   >
-                    <MessageCircle className="w-4 h-4" />
-                    إشعار ولي الأمر عبر واتساب
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    <span>إشعار ولي الأمر عبر واتساب</span>
                   </button>
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => handleCloseReferral(rec)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#15445a] hover:bg-[#103445] text-white text-xs font-bold transition disabled:opacity-50"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded-xl bg-[#15445a] hover:bg-[#103445] text-white text-xs font-bold transition disabled:opacity-50"
                   >
-                    <CheckCheck className="w-4 h-4" />
-                    تم التواصل / إغلاق
+                    <CheckCheck className="w-4 h-4 shrink-0" />
+                    <span>تم التواصل / إغلاق</span>
                   </button>
                 </div>
               </div>

@@ -444,7 +444,7 @@ export function TeacherQuickView({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
             <div>
               <label className="block text-xs font-bold text-[#15445a]/75 mb-1 flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-[#19a9a6]" />
@@ -453,7 +453,7 @@ export function TeacherQuickView({
               <select
                 value={selectedPeriod}
                 onChange={(e) => setSelectedPeriod(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-base sm:text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
               >
                 {PERIOD_OPTIONS.map((p) => (
                   <option key={p.value} value={p.value}>
@@ -472,16 +472,16 @@ export function TeacherQuickView({
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-base sm:text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
               />
             </div>
 
-            <div>
+            <div className="col-span-2 sm:col-span-1">
               <label className="block text-xs font-bold text-[#15445a]/75 mb-1 flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-[#19a9a6]" />
                 اليوم
               </label>
-              <div className="w-full px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-sm font-bold text-[#15445a]">
+              <div className="w-full min-h-[44px] flex items-center px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-base sm:text-sm font-bold text-[#15445a]">
                 {getArabicDayName(selectedDate)}
               </div>
             </div>
@@ -540,8 +540,8 @@ export function TeacherQuickView({
             )}
           </div>
 
-          {/* الحقول العلوية مرتبة عمودياً بوضوح و dir="rtl" */}
-          <div className="space-y-3" dir="rtl">
+          {/* الحقول العلوية مرتبة بمرونة (grid-cols-2 على الجوال) لمنع التكبير في Safari */}
+          <div className="grid grid-cols-2 sm:grid-cols-1 gap-2.5 sm:gap-3" dir="rtl">
             <div>
               <label className="block text-xs font-bold text-[#15445a] mb-1">
                 المادة الدراسية
@@ -549,7 +549,7 @@ export function TeacherQuickView({
               <select
                 value={selectedSubject}
                 onChange={(e) => setSelectedSubject(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-base sm:text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
               >
                 {SUBJECT_OPTIONS.map((subj) => (
                   <option key={subj} value={subj}>
@@ -569,7 +569,7 @@ export function TeacherQuickView({
                   setSelectedClassId(e.target.value);
                   setSelectedStudentIds([]);
                 }}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3] text-base sm:text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
               >
                 <option value="all">كل الفصول</option>
                 {classes.map((cls) => (
@@ -580,18 +580,18 @@ export function TeacherQuickView({
               </select>
             </div>
 
-            <div>
+            <div className="col-span-2 sm:col-span-1">
               <label className="block text-xs font-bold text-[#15445a] mb-1">
                 البحث عن طالب
               </label>
               <div className="relative">
-                <Search className="w-4 h-4 text-[#15445a]/50 absolute right-3 top-3" />
+                <Search className="w-4 h-4 text-[#15445a]/50 absolute right-3 top-3.5" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="اكتب اسم الطالب أو رقم الطالب"
-                  className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#15445a]/20 text-sm focus:outline-none focus:border-[#19a9a6]"
+                  className="w-full min-h-[44px] pr-9 pl-3 py-2 rounded-xl bg-[#FAF8F3] border border-[#15445a]/20 text-base sm:text-sm focus:outline-none focus:border-[#19a9a6]"
                 />
               </div>
             </div>
@@ -653,11 +653,11 @@ export function TeacherQuickView({
                       }`}
                     >
                       {/* اليمين: الاسم والسطر الفرعي */}
-                      <div className="min-w-0">
-                        <div className="font-extrabold text-sm text-[#15445a] truncate">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-extrabold text-sm text-[#15445a] break-words">
                           {student.name}
                         </div>
-                        <div className="text-xs text-slate-500 mt-0.5 truncate">
+                        <div className="text-xs text-slate-500 mt-0.5 break-words">
                           رقم الطالب: {student.studentNumber || '—'} ·{' '}
                           {student.className || '—'}
                         </div>
@@ -805,12 +805,12 @@ export function TeacherQuickView({
                       value={teacherSearch}
                       onChange={(e) => setTeacherSearch(e.target.value)}
                       placeholder="بحث سريع عن المعلم أو المادة..."
-                      className="w-full px-3 py-1.5 rounded-xl border border-[#15445a]/15 bg-[#FAF8F3] text-xs focus:outline-none focus:border-[#19a9a6]"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#15445a]/15 bg-[#FAF8F3] text-base sm:text-xs focus:outline-none focus:border-[#19a9a6]"
                     />
                     <select
                       value={selectedTeacherId}
                       onChange={(e) => setSelectedTeacherId(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl border border-[#15445a]/20 bg-white text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#15445a]/20 bg-white text-base sm:text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
                     >
                       <option value="">اختر اسم المعلم</option>
                       {teacherOptions.map((teacher) => (
@@ -831,7 +831,7 @@ export function TeacherQuickView({
                 <select
                   value={selectedNoteType}
                   onChange={(e) => setSelectedNoteType(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#15445a]/20 bg-white text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#15445a]/20 bg-white text-base sm:text-sm font-bold text-[#15445a] focus:outline-none focus:border-[#19a9a6]"
                 >
                   {QUICK_NOTE_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -840,6 +840,27 @@ export function TeacherQuickView({
                   ))}
                 </select>
               </div>
+            </div>
+
+            {/* أزرار الاختيار السريع للملاحظات (سهلة اللمس على الجوال) */}
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+              {QUICK_NOTE_OPTIONS.map((opt) => {
+                const active = selectedNoteType === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSelectedNoteType(opt.id)}
+                    className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold text-right sm:text-center transition ${
+                      active
+                        ? 'bg-[#15445a] text-white border-[#15445a] shadow-xs'
+                        : 'bg-[#FAF8F3] text-[#15445a] border-[#15445a]/15 hover:border-[#19a9a6]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
 
             {/* تفاصيل الملاحظة */}
@@ -852,7 +873,7 @@ export function TeacherQuickView({
                 value={noteDetails}
                 onChange={(e) => setNoteDetails(e.target.value)}
                 placeholder="أضف تفاصيل مختصرة عند الحاجة..."
-                className="w-full px-3 py-2.5 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3]/60 text-sm focus:outline-none focus:border-[#19a9a6]"
+                className="w-full px-3 py-2.5 rounded-xl border border-[#15445a]/20 bg-[#FAF8F3]/60 text-base sm:text-sm focus:outline-none focus:border-[#19a9a6]"
               />
             </div>
 
@@ -932,13 +953,13 @@ export function TeacherQuickView({
             </div>
 
             <div className="relative">
-              <Search className="w-4 h-4 text-[#15445a]/50 absolute right-3 top-2.5" />
+              <Search className="w-4 h-4 text-[#15445a]/50 absolute right-3 top-3.5" />
               <input
                 type="text"
                 value={logSearch}
                 onChange={(e) => setLogSearch(e.target.value)}
                 placeholder="تصفية سجل الملاحظات بالطالب أو المعلم أو الفصل..."
-                className="w-full pr-9 pl-3 py-2 rounded-xl bg-[#FAF8F3] border border-[#15445a]/15 text-xs focus:outline-none focus:border-[#19a9a6]"
+                className="w-full min-h-[44px] pr-9 pl-3 py-2 rounded-xl bg-[#FAF8F3] border border-[#15445a]/15 text-base sm:text-xs focus:outline-none focus:border-[#19a9a6]"
               />
             </div>
 
@@ -1041,6 +1062,34 @@ export function TeacherQuickView({
           </BentoCard>
         </div>
       </div>
+      </div>
+
+      {/* شريط الإرسال المثبت أسفل الشاشة على الجوال */}
+      <div className="no-print sm:hidden sticky bottom-0 z-20 bg-white/95 backdrop-blur-sm border-t border-[#15445a]/15 px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] -mx-3 shadow-[0_-4px_16px_rgba(21,68,90,0.08)]">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={!hasSelection || saving}
+            onClick={() => handleSaveObservation(false)}
+            className="min-h-[44px] px-3.5 rounded-xl bg-[#15445a] hover:bg-[#103445] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50 shrink-0"
+          >
+            <Save className="w-4 h-4" />
+            <span>حفظ</span>
+          </button>
+          <button
+            type="button"
+            disabled={!hasSelection || saving}
+            onClick={() => handleSaveObservation(true)}
+            className="min-h-[44px] flex-1 px-4 rounded-xl bg-[#07a869] hover:bg-[#068d58] text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 transition disabled:opacity-50"
+          >
+            <Send className="w-4 h-4 shrink-0" />
+            <span>
+              {isMultiSelect
+                ? `حفظ وإرسال لوكيل المدرسة (${selectedStudents.length})`
+                : 'حفظ وإرسال لوكيل المدرسة'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* تقرير الطباعة A4 لملف المعلم */}

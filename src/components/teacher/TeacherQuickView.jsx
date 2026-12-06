@@ -38,6 +38,7 @@ import {
   saveDailyRecordsBatch,
 } from '../../services/dataService';
 import { buildWhatsAppLink } from '../../services/whatsapp';
+import { exportNotesLogToExcel } from '../../services/excelExport';
 import { BentoCard } from '../layout/BentoCard';
 import { PrintableReportA4 } from '../reports/PrintableReportA4';
 
@@ -403,7 +404,6 @@ export function TeacherQuickView({
   const handleExportExcel = async () => {
     setExportingExcel(true);
     try {
-      const { exportNotesLogToExcel } = await import('../../services/excelExport');
       await exportNotesLogToExcel({
         records: displayedNotesRecords,
         students,

@@ -23,6 +23,7 @@ import {
   downloadSampleExcelTemplate,
   exportRecordsToWordDoc,
 } from '../../services/importExport';
+import { exportNotesLogToExcel } from '../../services/excelExport';
 import { buildWhatsAppLink } from '../../services/whatsapp';
 import { BentoCard } from '../layout/BentoCard';
 import { SmartStatsBento } from './SmartStatsBento';
@@ -107,7 +108,6 @@ export function AdminDashboard({
   const handleExportExcel = async () => {
     setExportingExcel(true);
     try {
-      const { exportNotesLogToExcel } = await import('../../services/excelExport');
       await exportNotesLogToExcel({
         records: filteredRecords,
         students,

@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import {
+  Bell,
+  BellRing,
   ClipboardCheck,
   Download,
   FileSpreadsheet,
@@ -13,6 +16,11 @@ import {
   canManageGuardianNotifications,
 } from '../../constants/tracking';
 import { downloadSampleExcelTemplate } from '../../services/importExport';
+import {
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+  triggerTestDesktopAlert,
+} from '../../services/notifications';
 
 export function AppShell({
   activeTab,
@@ -25,6 +33,22 @@ export function AppShell({
 
   const isSystemAdmin = user?.role === 'admin';
   const canAccessAdmin = canManageGuardianNotifications(user);
+  const [notifPerm, setNotifPerm] = useState(getBrowserNotificationPermission);
+
+  const handleEnableNotifications = async () => {
+    const res = await requestBrowserNotificationPermission();
+    setNotifPerm(res);
+  };
+
+  const handleTestNotification = async () => {
+    const res = await triggerTestDesktopAlert();
+    setNotifPerm(res);
+    if (res === 'denied') {
+      window.alert(
+        'تم حظر الإشعارات في المتصفح. يرجى السماح بالإشعارات من إعدادات الموقع بجانب شريط العنوان.'
+      );
+    }
+  };
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#FAF8F3] text-[#15445a] flex flex-col">
@@ -70,8 +94,8 @@ export function AppShell({
               </div>
             </div>
 
-            {/* زر الخروج على الجوال لغير الـ admin */}
-            {!isSystemAdmin && (
+            {/* زر الخروج على الجوال للمعلمين العاديين فقط */}
+            {!canAccessAdmin && (
               <button
                 type="button"
                 onClick={logout}
@@ -86,11 +110,45 @@ export function AppShell({
 
           <div
             className={
-              isSystemAdmin
+              canAccessAdmin
                 ? 'grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto'
                 : 'hidden sm:flex sm:items-center gap-2'
             }
           >
+            {/* أزرار تفعيل واختبار إشعارات سطح المكتب لحسابات الإدارة والوكيل */}
+            {canAccessAdmin && (
+              <>
+                {notifPerm === 'granted' ? (
+                  <span
+                    title="إشعارات سطح المكتب مفعّلة"
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl bg-[#07a869]/20 border border-[#07a869]/50 text-[#FAF8F3] text-xs font-bold"
+                  >
+                    <Bell className="w-4 h-4 text-[#07a869] shrink-0" />
+                    <span className="hidden md:inline">التنبيهات مفعّلة</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleEnableNotifications}
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition"
+                  >
+                    <Bell className="w-4 h-4 shrink-0" />
+                    <span>تفعيل التنبيهات</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleTestNotification}
+                  title="إطلاق إشعار تجريبي مع الصوت"
+                  className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition"
+                >
+                  <BellRing className="w-4 h-4 text-[#c1b48a] shrink-0" />
+                  <span>اختبار التنبيه</span>
+                </button>
+              </>
+            )}
+
             {/* أزرار الإدارة الكاملة (للموجه الطلابي فقط) */}
             {isSystemAdmin && (
               <>

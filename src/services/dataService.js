@@ -156,6 +156,54 @@ export function subscribeDailyRecords(callback) {
   );
 }
 
+export function subscribeNewDailyRecords(onAddedRecord) {
+  if (!isFirebaseConfigured || !db) {
+    let isInitialLoad = true;
+    const knownIds = new Set();
+    return subscribeLocal('records', SEED_RECORDS, (all) => {
+      if (isInitialLoad) {
+        all.forEach((r) => knownIds.add(r.id));
+        isInitialLoad = false;
+        return;
+      }
+      all.forEach((r) => {
+        if (!knownIds.has(r.id)) {
+          knownIds.add(r.id);
+          onAddedRecord(r);
+        }
+      });
+    });
+  }
+
+  let isInitialLoad = true;
+  const q = query(
+    collection(db, 'daily_records'),
+    orderBy('updatedAt', 'desc'),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      if (isInitialLoad) {
+        isInitialLoad = false;
+        return;
+      }
+      snapshot.docChanges().forEach((change) => {
+        if (change.type === 'added') {
+          const data = change.doc.data();
+          onAddedRecord({
+            id: change.doc.id,
+            ...data,
+          });
+        }
+      });
+    },
+    (err) => {
+      console.error('خطأ في الاستماع للسجلات الجديدة:', err);
+    }
+  );
+}
+
 export function subscribePendingReferrals(callback) {
   if (!isFirebaseConfigured || !db) {
     return subscribeLocal('records', SEED_RECORDS, (all) => {

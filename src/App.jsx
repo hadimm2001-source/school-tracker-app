@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { auth, isFirebaseConfigured } from './firebase';
 import {
@@ -9,11 +9,13 @@ import {
 import {
   subscribeClasses,
   subscribeDailyRecords,
+  subscribeNewDailyRecords,
   subscribePendingReferrals,
   subscribeStudents,
   subscribeTeachers,
 } from './services/dataService';
 import {
+  initAudioContextOnFirstInteraction,
   playGentleAlertChime,
   showBrowserNotification,
   updateAppBadgeAndTitle,
@@ -36,8 +38,6 @@ function TrackerWorkspace() {
   const [addStudentOpen, setAddStudentOpen] = useState(false);
   const [importToast, setImportToast] = useState('');
   const [referralToast, setReferralToast] = useState(null);
-  const referralInitRef = useRef(false);
-  const knownReferralIdsRef = useRef(new Set());
 
   // عزل السجلات للمعلمين العاديين فقط، بينما يرى الوكيل والإدارة والموجه كافة السجلات
   const canManageNotifications = canManageGuardianNotifications(user);
@@ -79,55 +79,45 @@ function TrackerWorkspace() {
     };
   }, [loading, user, firebaseUid]);
 
-  // مستمع لحظي للإحالات الجديدة (vpStatus === 'pending') للوكيل والإدارة
   useEffect(() => {
-    referralInitRef.current = false;
-    knownReferralIdsRef.current = new Set();
+    initAudioContextOnFirstInteraction();
+  }, []);
+
+  // مستمع لحظي للإحالات المعلقة (لتحديث شارة الأيقونة وعنوان النافذة) + مستمع السجلات الجديدة (لإشعارات سطح المكتب والصوت)
+  useEffect(() => {
     setReferralToast(null);
 
     if (loading || !user || !canManageNotifications) return undefined;
     if (isFirebaseConfigured && !auth?.currentUser) return undefined;
 
     const unsubPending = subscribePendingReferrals((pendingList) => {
-      const pendingCount = pendingList.length;
-      updateAppBadgeAndTitle(pendingCount);
+      updateAppBadgeAndTitle(pendingList.length);
+    });
 
-      if (!referralInitRef.current) {
-        knownReferralIdsRef.current = new Set(pendingList.map((r) => r.id));
-        referralInitRef.current = true;
-        return;
-      }
+    const unsubNewRecords = subscribeNewDailyRecords((latest) => {
+      const noteLabels = (latest.quickNotes || []).map(getQuickNoteLabel);
+      const noteText =
+        noteLabels.join('، ') || getStatusMeta(latest.status).label;
 
-      const newlyAdded = pendingList.filter(
-        (r) => !knownReferralIdsRef.current.has(r.id)
-      );
-      knownReferralIdsRef.current = new Set(pendingList.map((r) => r.id));
+      playGentleAlertChime();
+      setReferralToast({
+        id: latest.id,
+        studentName: latest.studentName,
+        teacherName: latest.teacherName,
+        noteText,
+        className: latest.className,
+      });
 
-      if (newlyAdded.length > 0) {
-        const latest = newlyAdded[0];
-        const noteLabels = (latest.quickNotes || []).map(getQuickNoteLabel);
-        const noteText =
-          noteLabels.join('، ') || getStatusMeta(latest.status).label;
-
-        playGentleAlertChime();
-        setReferralToast({
-          id: latest.id,
-          studentName: latest.studentName,
-          teacherName: latest.teacherName,
-          noteText,
-          className: latest.className,
-        });
-
-        showBrowserNotification({
-          title: `إحالة جديدة: ${latest.studentName}`,
-          body: `المعلم: ${latest.teacherName || '—'} • ${noteText}`,
-          tag: `vp_${latest.id}`,
-        });
-      }
+      showBrowserNotification({
+        title: `رصد جديد - ${noteText}`,
+        body: `الطالب: ${latest.studentName || '—'} (${latest.className || '—'}) | المعلم: ${latest.teacherName || '—'}`,
+        tag: `record_${latest.id}`,
+      });
     });
 
     return () => {
       unsubPending();
+      unsubNewRecords();
       updateAppBadgeAndTitle(0);
     };
   }, [loading, user, firebaseUid, canManageNotifications]);

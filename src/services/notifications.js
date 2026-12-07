@@ -1,12 +1,52 @@
+let sharedAudioCtx = null;
+let audioUnlockBound = false;
+
+function getOrCreateAudioContext() {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext || null;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+    sharedAudioCtx = new AudioCtx();
+  }
+  return sharedAudioCtx;
+}
+
+export function unlockAudioContext() {
+  try {
+    const ctx = getOrCreateAudioContext();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  } catch {
+    // تجاهل أي قيود في المتصفح
+  }
+}
+
+export function initAudioContextOnFirstInteraction() {
+  if (typeof window === 'undefined' || audioUnlockBound) return;
+  audioUnlockBound = true;
+
+  const handleFirstInteraction = () => {
+    unlockAudioContext();
+    window.removeEventListener('pointerdown', handleFirstInteraction);
+    window.removeEventListener('keydown', handleFirstInteraction);
+  };
+
+  window.addEventListener('pointerdown', handleFirstInteraction, {
+    passive: true,
+  });
+  window.addEventListener('keydown', handleFirstInteraction, { passive: true });
+}
+
 export function playGentleAlertChime() {
   try {
-    const AudioCtx =
-      window.AudioContext || window.webkitAudioContext || null;
-    if (!AudioCtx) return;
+    const ctx = getOrCreateAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
 
-    const ctx = new AudioCtx();
     const now = ctx.currentTime;
-
     const playTone = (freq, startOffset, duration) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -14,7 +54,7 @@ export function playGentleAlertChime() {
       osc.frequency.setValueAtTime(freq, now + startOffset);
 
       gain.gain.setValueAtTime(0.001, now + startOffset);
-      gain.gain.exponentialRampToValueAtTime(0.14, now + startOffset + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + startOffset + 0.03);
       gain.gain.exponentialRampToValueAtTime(
         0.001,
         now + startOffset + duration
@@ -27,11 +67,7 @@ export function playGentleAlertChime() {
     };
 
     playTone(587.33, 0, 0.22); // D5
-    playTone(880.0, 0.14, 0.32); // A5
-
-    setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 800);
+    playTone(880.0, 0.14, 0.34); // A5
   } catch {
     // تجاهل قيود التشغيل التلقائي للصوت في المتصفح
   }
@@ -45,6 +81,7 @@ export function getBrowserNotificationPermission() {
 }
 
 export async function requestBrowserNotificationPermission() {
+  unlockAudioContext();
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return 'unsupported';
   }
@@ -56,19 +93,51 @@ export async function requestBrowserNotificationPermission() {
 }
 
 export function showBrowserNotification({ title, body, tag }) {
-  if (typeof window === 'undefined' || !('Notification' in window)) return;
-  if (Notification.permission !== 'granted') return;
+  if (typeof window === 'undefined' || !('Notification' in window)) return null;
+  if (Notification.permission !== 'granted') return null;
 
   try {
-    new Notification(title, {
+    const notification = new Notification(title, {
       body,
       dir: 'rtl',
       lang: 'ar',
-      tag: tag || 'vp-referral',
+      icon: './icon-192.png',
+      tag: tag || `record_${Date.now()}`,
+      requireInteraction: false,
     });
+
+    notification.onclick = () => {
+      try {
+        window.focus();
+      } finally {
+        notification.close();
+      }
+    };
+
+    return notification;
   } catch {
-    // تجاهل أخطاء إشعارات المتصفح في البيئات المقيدة
+    return null;
   }
+}
+
+export async function triggerTestDesktopAlert() {
+  unlockAudioContext();
+  let perm = getBrowserNotificationPermission();
+  if (perm === 'default') {
+    perm = await requestBrowserNotificationPermission();
+  }
+
+  playGentleAlertChime();
+
+  if (perm === 'granted') {
+    showBrowserNotification({
+      title: 'رصد جديد - تنبيه تجريبي',
+      body: 'الطالب: طالب تجريبي (الأول متوسط - أ) | المعلم: تجربة النظام',
+      tag: `test_alert_${Date.now()}`,
+    });
+  }
+
+  return perm;
 }
 
 const DEFAULT_DOCUMENT_TITLE = 'نظام المتابعة اليومية - مدرسة الجشة المتوسطة';

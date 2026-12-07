@@ -28,7 +28,7 @@ import { buildWhatsAppLink } from '../../services/whatsapp';
 import { BentoCard } from '../layout/BentoCard';
 import { SmartStatsBento } from './SmartStatsBento';
 import { VicePrincipalInbox } from './VicePrincipalInbox';
-import { PrintableReportA4 } from '../reports/PrintableReportA4';
+import { printReportA4 } from '../../services/printReport';
 
 export function AdminDashboard({
   classes,
@@ -80,10 +80,10 @@ export function AdminDashboard({
 
   const reportTitle =
     filterStudentId !== 'all'
-      ? `تقرير متابعة الطالب: ${
+      ? `مدرسة الجشة المتوسطة — تقرير الطالب: ${
           students.find((s) => s.id === filterStudentId)?.name || ''
         }`
-      : 'التقرير اليومي لمتابعة الحصص والسلوك';
+      : 'مدرسة الجشة المتوسطة — التقرير اليومي لمتابعة الحصص والسلوك';
 
   const reportSubtitle = `التاريخ: ${
     filterDate || 'جميع التواريخ'
@@ -94,7 +94,16 @@ export function AdminDashboard({
   } • عدد السجلات: ${filteredRecords.length}`;
 
   const handlePrintPdf = () => {
-    window.print();
+    const selectedClassLabel =
+      filterClassId === 'all'
+        ? 'جميع الفصول'
+        : classes.find((c) => c.id === filterClassId)?.name || '';
+    printReportA4({
+      title: reportTitle,
+      filterDate: filterDate || 'جميع التواريخ',
+      filterClass: selectedClassLabel,
+      records: filteredRecords,
+    });
   };
 
   const handleExportWord = () => {
@@ -421,17 +430,6 @@ export function AdminDashboard({
           </div>
         </BentoCard>
       </div>
-
-      {/* قالب الطباعة بمقاس A4 */}
-      <PrintableReportA4
-        title={reportTitle}
-        filterLabel={
-          filterClassId === 'all'
-            ? 'جميع الفصول'
-            : classes.find((c) => c.id === filterClassId)?.name || ''
-        }
-        records={filteredRecords}
-      />
     </>
   );
 }

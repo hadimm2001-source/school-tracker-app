@@ -39,8 +39,8 @@ import {
 } from '../../services/dataService';
 import { buildWhatsAppLink } from '../../services/whatsapp';
 import { exportNotesLogToExcel } from '../../services/excelExport';
+import { printReportA4 } from '../../services/printReport';
 import { BentoCard } from '../layout/BentoCard';
-import { PrintableReportA4 } from '../reports/PrintableReportA4';
 
 function formatNotesCountLabel(count) {
   if (count === 0) return '0 ملاحظات';
@@ -416,6 +416,18 @@ export function TeacherQuickView({
     } finally {
       setExportingExcel(false);
     }
+  };
+
+  const handlePrintPdf = () => {
+    printReportA4({
+      title: 'مدرسة الجشة المتوسطة — التقرير اليومي لمتابعة الحصص والسلوك',
+      filterDate: selectedDate || 'جميع التواريخ',
+      filterClass: currentClass?.name || 'كل الفصول',
+      teacherName: isTeacherUser
+        ? user?.name || ''
+        : selectedTeacher?.name || '',
+      records: displayedNotesRecords,
+    });
   };
 
   const selectedStudentRecord = selectedStudent
@@ -943,7 +955,7 @@ export function TeacherQuickView({
                 </button>
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={handlePrintPdf}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#15445a] hover:bg-[#103445] text-white text-xs font-bold shadow-xs transition"
                 >
                   <Printer className="w-4 h-4" />
@@ -1092,19 +1104,6 @@ export function TeacherQuickView({
         </div>
       </div>
 
-      {/* تقرير الطباعة A4 لملف المعلم */}
-      <PrintableReportA4
-        title="سجل متابعة الواجبات والسلوك الصفي"
-        filterLabel={
-          logSearch.trim()
-            ? `${currentClass?.name || 'كل الفصول'} (بحث: ${logSearch.trim()})`
-            : currentClass?.name || 'كل الفصول'
-        }
-        teacherLabel={
-          isTeacherUser ? user?.name || '' : selectedTeacher?.name || ''
-        }
-        records={displayedNotesRecords}
-      />
     </>
   );
 }

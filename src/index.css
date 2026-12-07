@@ -38,7 +38,11 @@
   }
 }
 
-/* أنماط الطباعة بمقاس A4 للتقارير اليومية والفردية */
+/* حاوية الطباعة المخصصة بمقاس A4 */
+#print-report-container {
+  display: none;
+}
+
 @page {
   size: A4 portrait;
   margin: 12mm;
@@ -51,23 +55,27 @@
     color: #111827 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+    overflow: visible !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #root {
+    display: none !important;
+  }
+
+  #print-report-container {
+    display: block !important;
+    width: 100% !important;
+    direction: rtl;
+    font-family: "Tajawal", ui-sans-serif, system-ui, Arial, sans-serif;
+    color: #15445a;
+    background: #ffffff;
   }
 
   .no-print {
     display: none !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
-
-  .print-a4-sheet {
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    border: none !important;
   }
 
   .print-break-inside-avoid {
